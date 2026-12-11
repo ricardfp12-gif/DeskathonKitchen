@@ -1,0 +1,271 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+<% const mxn = (v, d = 2) => Number(v).toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d }); %>
+
+<script src="/js/fogon-food.js"></script>
+<main class="max-w-[1500px] mx-auto px-4 sm:px-6 py-5">
+  <!-- Corte de caja + impresora -->
+  <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5" data-stagger>
+    <div class="bento p-4">
+      <p class="fx-eyebrow !text-[9px]">Hoy · <span id="corteOrders"><%= corte.total_orders %></span> órdenes</p>
+      <p class="fx-mono text-2xl font-bold tabular-nums mt-1" id="corteTotal" data-v="<%= Number(corte.grand_total) %>">$<%= mxn(corte.grand_total) %></p>
+    </div>
+    <div class="bento p-4">
+      <p class="fx-eyebrow !text-[9px]">💵 Efectivo</p>
+      <p class="fx-mono text-xl font-bold text-ok tabular-nums mt-1" id="corteCash" data-v="<%= Number(corte.cash_total) %>">$<%= mxn(corte.cash_total) %></p>
+    </div>
+    <div class="bento p-4">
+      <p class="fx-eyebrow !text-[9px]">🏦 Transferencia</p>
+      <p class="fx-mono text-xl font-bold tabular-nums mt-1" id="corteTransfer" data-v="<%= Number(corte.transfer_total) %>">$<%= mxn(corte.transfer_total) %></p>
+    </div>
+    <div class="bento p-4">
+      <p class="fx-eyebrow !text-[9px]">💳 Tarjeta</p>
+      <p class="fx-mono text-xl font-bold text-fire tabular-nums mt-1" id="corteStripe" data-v="<%= Number(corte.stripe_total) %>">$<%= mxn(corte.stripe_total) %></p>
+    </div>
+    <div class="col-span-2 lg:col-span-1 bento p-4 flex items-center justify-between gap-2">
+      <div>
+        <p class="fx-eyebrow !text-[9px]">🖨 Impresora</p>
+        <p id="printerStatus" class="fx-mono text-xs font-bold mt-1">Fallback 80mm</p>
+      </div>
+      <button type="button" onclick="connectSerialPrinter()" class="fx-btn fx-btn-ghost !py-2 !px-3 text-xs">USB</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Catálogo táctil -->
+    <section class="lg:col-span-8">
+      <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3" data-stagger>
+        <% menuItems.forEach(item => { %>
+          <button
+            type="button"
+            <%= !item.is_available ? 'disabled' : '' %>
+            data-pos-id="<%= item.id %>" data-pos-name="<%= item.name %>" data-pos-price="<%= Number(item.price_direct) %>" data-cat="<%= item.category %>"
+            class="bento bento-hover text-left p-4 min-h-[140px] flex flex-col justify-between <%= !item.is_available ? 'opacity-40 grayscale cursor-not-allowed' : '' %>"
+          >
+            <span class="flex items-start justify-between w-full">
+              <span class="text-3xl" data-pos-icon></span>
+              <% if (!item.is_available) { %><span class="fx-chip !text-[9px] !text-rose-300 !border-rose-500/40">Agotado</span><% } %>
+            </span>
+            <span class="w-full">
+              <span class="block font-bold text-sm leading-snug"><%= item.name %></span>
+              <span class="flex items-center justify-between mt-2">
+                <span class="fx-mono font-bold text-fire tabular-nums">$<%= mxn(item.price_direct, 0) %></span>
+                <span class="fx-eyebrow !text-[9px] truncate max-w-[50%]"><%= item.category %></span>
+              </span>
+            </span>
+          </button>
+        <% }) %>
+      </div>
+    </section>
+
+    <!-- Ticket y cobro -->
+    <section class="lg:col-span-4 bento p-5 sticky top-20">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/5">
+        <h2 class="font-extrabold tracking-tight flex items-center gap-2"><span class="live-dot is-fire"></span>Orden actual</h2>
+        <button type="button" onclick="clearPosCart()" class="fx-mono text-xs text-muted hover:text-alert">Limpiar</button>
+      </div>
+
+      <div id="posCartList" class="space-y-2 min-h-[120px] max-h-64 overflow-y-auto mb-4 text-sm"></div>
+
+      <div class="pt-4 border-t border-dashed border-white/10 space-y-3">
+        <div class="flex items-end justify-between">
+          <span class="fx-eyebrow">Total</span>
+          <span class="fx-mono text-4xl font-bold tabular-nums">$<span id="posTotal">0.00</span></span>
+        </div>
+
+        <input id="posCustomer" type="text" placeholder="Cliente (opcional)" class="w-full rounded-2xl border px-4 py-3 text-sm" />
+
+        <div class="grid grid-cols-3 gap-2 text-sm font-bold">
+          <button type="button" onclick="setPayment('cash')" id="btnPayCash">💵 Efectivo</button>
+          <button type="button" onclick="setPayment('transfer')" id="btnPayTransfer">🏦 Transf.</button>
+          <button type="button" onclick="setPayment('stripe')" id="btnPayStripe">💳 Tarjeta</button>
+        </div>
+
+        <div id="cashBox" class="rounded-2xl p-3 bg-white/[.03] border border-white/5 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="cashReceived" class="fx-eyebrow">Recibido</label>
+            <input id="cashReceived" type="number" min="0" step="10" oninput="updateChange()" placeholder="0" class="w-32 text-right rounded-xl border px-3 py-2 fx-mono font-bold tabular-nums" />
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="billetes">
+            <% [50, 100, 200, 500].forEach(b => { %><button type="button" data-billete="<%= b %>" class="fx-mono text-xs font-bold px-3 py-1.5 rounded-full bg-white/5 border border-white/10">+$<%= b %></button><% }) %>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="fx-eyebrow">Cambio</span>
+            <span id="cashChange" class="fx-mono text-xl font-bold text-ok tabular-nums">$0.00</span>
+          </div>
+        </div>
+
+        <button type="button" onclick="cobrarPOS()" class="fx-btn fx-btn-fire w-full !rounded-2xl !py-4 text-base">Cobrar · Cocina · Ticket</button>
+
+        <div id="lastTicketBox" class="hidden rounded-2xl p-3.5 text-xs space-y-2 bg-emerald-500/10 border border-emerald-500/30">
+          <div class="font-bold text-emerald-300 fx-mono">✓ <span id="lastFolio"></span> → KDS</div>
+          <div class="flex gap-2">
+            <button type="button" id="reprintBtn" class="flex-1 text-black font-bold py-2.5 rounded-xl" style="background:#fff">🖨 Ticket 80mm</button>
+            <a id="lastTicketPdf" href="#" target="_blank" class="flex-1 text-center border border-white/15 font-bold py-2.5 rounded-xl">PDF</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="/js/thermalPrinter.js"></script>
+<script>
+  const SLUG = '<%= business.slug %>';
+  const posCart = [];
+  const escP = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  document.querySelectorAll('[data-pos-id]').forEach((b) => {
+    b.querySelector('[data-pos-icon]').textContent = fxFood.arte(b.dataset.posName, b.dataset.cat).icono;
+    b.addEventListener('click', () => posAdd(Number(b.dataset.posId), b.dataset.posName, Number(b.dataset.posPrice)));
+  });
+  document.getElementById('billetes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-billete]');
+    if (!b) return;
+    const inp = document.getElementById('cashReceived');
+    inp.value = Number(inp.value || 0) + Number(b.dataset.billete);
+    updateChange();
+  });
+  let paymentMethod = 'cash';
+  let lastOrderPayload = null;
+
+  async function connectSerialPrinter() {
+    try {
+      await window.FogonPrinter.conectarImpresoraSerial();
+      document.getElementById('printerStatus').textContent = 'ESC/POS Conectada';
+      document.getElementById('printerStatus').className = 'fx-mono text-xs font-bold mt-1 text-ok';
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  const mxn = (v, d = 2) => Number(v).toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  function posAdd(id, name, price) {
+    const f = posCart.find((i) => i.id === id);
+    if (f) f.quantity += 1;
+    else posCart.push({ id, name, price, quantity: 1 });
+    renderPosCart();
+  }
+
+  function posDelta(id, d) {
+    const idx = posCart.findIndex((i) => i.id === id);
+    if (idx === -1) return;
+    posCart[idx].quantity += d;
+    if (posCart[idx].quantity <= 0) posCart.splice(idx, 1);
+    renderPosCart();
+  }
+
+  function clearPosCart() {
+    posCart.length = 0;
+    renderPosCart();
+  }
+
+  function getTotal() {
+    return posCart.reduce((a, b) => a + b.price * b.quantity, 0);
+  }
+
+  function renderPosCart() {
+    const box = document.getElementById('posCartList');
+    if (posCart.length === 0) {
+      box.innerHTML = '<div class="py-8 text-center text-muted"><p class="text-3xl">🧾</p><p class="fx-eyebrow mt-2">Toca un platillo</p></div>';
+    } else {
+      box.innerHTML = posCart
+        .map(
+          (i) => `
+        <div class="flex items-center gap-2 p-2 rounded-xl bg-white/[.03]">
+          <div class="flex-1 min-w-0">
+            <div class="font-bold truncate">${escP(i.name)}</div>
+            <div class="fx-mono text-xs text-muted">$${mxn(i.price, 0)} × ${i.quantity}</div>
+          </div>
+          <span class="fx-mono font-bold tabular-nums">$${mxn(i.price * i.quantity, 0)}</span>
+          <button onclick="posDelta(${i.id}, -1)" class="w-9 h-9 rounded-full bg-white/5 border border-white/10 font-bold">−</button>
+          <button onclick="posDelta(${i.id}, 1)" class="w-9 h-9 rounded-full bg-fire text-white font-bold">+</button>
+        </div>`
+        )
+        .join('');
+    }
+    document.getElementById('posTotal').textContent = mxn(getTotal());
+    updateChange();
+  }
+
+  function setPayment(m) {
+    paymentMethod = m;
+    ['cash', 'transfer', 'stripe'].forEach((k) => {
+      const btn = document.getElementById('btnPay' + k.charAt(0).toUpperCase() + k.slice(1));
+      btn.className =
+        k === m
+          ? 'py-3 rounded-2xl text-black font-bold'
+          : 'py-3 rounded-2xl bg-white/[.03] border border-white/10 text-muted';
+      // fogon.css convierte bg-white en superficie oscura: fondo blanco directo
+      btn.style.background = k === m ? '#fff' : '';
+    });
+    document.getElementById('cashBox').classList.toggle('hidden', m !== 'cash');
+  }
+
+  function updateChange() {
+    const total = getTotal();
+    const received = Number(document.getElementById('cashReceived').value || 0);
+    const change = Math.max(0, received - total);
+    document.getElementById('cashChange').textContent = `$${mxn(change)}`;
+  }
+
+  async function cobrarPOS() {
+    if (posCart.length === 0) return alert('Agrega al menos un platillo.');
+    const total = getTotal();
+    const cashReceived = Number(document.getElementById('cashReceived').value || total);
+    if (paymentMethod === 'cash' && cashReceived < total) {
+      return alert(`Efectivo insuficiente: faltan $${mxn(total - cashReceived)} MXN.`);
+    }
+
+    const res = await fetch(`/api/pos/${SLUG}/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: document.getElementById('posCustomer').value.trim() || 'Mostrador',
+        paymentMethod,
+        cashReceived,
+        cart: posCart.map((c) => ({ id: c.id, quantity: c.quantity })),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) return alert(data.error || 'Error al cobrar');
+
+    lastOrderPayload = data;
+    document.getElementById('lastFolio').textContent = data.order.folio;
+    document.getElementById('lastTicketPdf').href = data.ticketPdfUrl;
+    document.getElementById('lastTicketBox').classList.remove('hidden');
+    document.getElementById('reprintBtn').onclick = () =>
+      window.FogonPrinter.imprimirTicket(data.business, data.order, data.items);
+
+    await window.FogonPrinter.imprimirTicket(data.business, data.order, data.items);
+
+    if (data.checkoutUrl) {
+      window.open(data.checkoutUrl, '_blank');
+    }
+
+    clearPosCart();
+    document.getElementById('posCustomer').value = '';
+    document.getElementById('cashReceived').value = '';
+    updateChange();
+    sumarAlCorte(data.order);
+  }
+
+  // Actualiza las tarjetas del corte del día sin recargar la página
+  function sumarAlCorte(order) {
+    const sumar = (id, monto) => {
+      const el = document.getElementById(id);
+      const v = Number(el.dataset.v || 0) + Number(monto || 0);
+      el.dataset.v = v;
+      el.textContent = `$${mxn(v)}`;
+    };
+    const ids = { cash: 'corteCash', transfer: 'corteTransfer', stripe: 'corteStripe' };
+    sumar('corteTotal', order.total);
+    if (ids[order.payment_method]) sumar(ids[order.payment_method], order.total);
+    const n = document.getElementById('corteOrders');
+    n.textContent = Number(n.textContent) + 1;
+  }
+  setPayment('cash');
+  renderPosCart();
+</script>
+</body>
+</html>

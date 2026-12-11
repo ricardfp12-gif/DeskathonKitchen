@@ -1,0 +1,24 @@
+{
+  "name": "fogon-ai",
+  "version": "1.0.0",
+  "description": "FogónAI — Sistema Operativo Agéntico para Dark Kitchens y Restaurantes (Deskathon)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node src/config/seed.js"
+  },
+  "dependencies": {
+    "@google/genai": "^0.14.0",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "pdfkit": "^0.16.0",
+    "pg": "^8.13.1",
+    "qrcode": "^1.5.4",
+    "stripe": "^17.5.0"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

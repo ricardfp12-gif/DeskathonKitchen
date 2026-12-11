@@ -1,0 +1,275 @@
+<%- include('partials/wizard-open') %>
+<style>
+  .ticket {
+    font-family: 'Courier New', ui-monospace, monospace; color: #1C1917; background: #fff;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,.9);
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+            mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+    padding-bottom: 22px; transition: width .25s ease;
+  }
+  @keyframes feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+  .ticket.imprimiendo { animation: feed 1.4s steps(18) both; }
+  .check-card input:checked + .check-box { background: var(--fx-fire); border-color: var(--fx-fire); }
+  .check-card input:checked + .check-box svg { opacity:1; }
+  .check-card input:focus-visible + .check-box { box-shadow: 0 0 0 4px rgba(255,85,0,.25); }
+</style>
+
+<div class="max-w-6xl mx-auto px-5 sm:px-8 py-10 lg:py-14 grid lg:grid-cols-[1fr_360px] gap-12">
+  <section class="min-w-0 rise">
+    <p class="fx-eyebrow !text-fire">Paso 03 · Equipo</p>
+    <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.05] mt-3 text-ink">Lo mínimo para<br class="hidden sm:block"> abrir mañana.</h1>
+
+    <!-- Detección automática -->
+    <div class="mt-8 grid sm:grid-cols-2 gap-3">
+      <div id="detNavegador" class="rounded-2xl border border-borderwarm bg-white px-4 py-3 text-sm"></div>
+      <div id="detInternet" class="rounded-2xl border border-borderwarm bg-white px-4 py-3 text-sm"></div>
+    </div>
+
+    <!-- Checklist -->
+    <div class="mt-8">
+      <div class="flex items-baseline justify-between mb-3">
+        <p class="text-sm font-bold text-ink">Tu checklist</p>
+        <p class="text-xs text-muted"><span id="contador" class="font-bold text-ink tabular-nums">0</span> de <%= equipoLista.length %> listos</p>
+      </div>
+      <div class="rounded-[1.5rem] bg-white border border-borderwarm divide-y divide-borderwarm overflow-hidden" id="checklist">
+        <% equipoLista.forEach(it => { %>
+          <label class="check-card flex items-start gap-4 px-5 py-4 cursor-pointer hover:bg-canvas transition" data-key="<%= it.key %>">
+            <input type="checkbox" class="sr-only" name="<%= it.key %>" <%= equipo.items[it.key] ? 'checked' : '' %> />
+            <span class="check-box mt-0.5 w-6 h-6 shrink-0 rounded-lg border-2 border-stone-300 flex items-center justify-center transition">
+              <svg class="w-4 h-4 text-white opacity-0 transition" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-2 font-semibold text-ink">
+                <%= it.label %>
+                <% if (!it.requerido) { %><span class="text-[10px] font-bold uppercase tracking-wider text-muted bg-canvas px-2 py-0.5 rounded-full">Para tickets</span><% } %>
+              </span>
+              <span class="block text-sm text-muted mt-0.5"><%= it.detalle %></span>
+            </span>
+          </label>
+        <% }) %>
+      </div>
+    </div>
+
+    <!-- Ancho de papel + sin impresora -->
+    <div class="mt-8 grid sm:grid-cols-2 gap-5">
+      <div>
+        <p class="label">Ancho de tu papel</p>
+        <div class="inline-flex rounded-full bg-white border border-borderwarm p-1" id="anchos">
+          <% [58, 80].forEach(a => { %>
+            <label class="cursor-pointer">
+              <input type="radio" name="ancho" value="<%= a %>" class="peer sr-only" <%= equipo.ancho === a ? 'checked' : '' %> />
+              <span class="block px-5 py-2 rounded-full text-sm font-bold text-muted peer-checked:bg-ink peer-checked:text-canvas transition"><%= a %> mm</span>
+            </label>
+          <% }) %>
+        </div>
+        <p class="hint">Viene en la caja o en la etiqueta del rollo.</p>
+      </div>
+      <label class="flex items-start gap-3 rounded-2xl border border-dashed border-stone-300 p-4 cursor-pointer check-card">
+        <input type="checkbox" id="sinImpresora" class="sr-only" <%= equipo.sinImpresora ? 'checked' : '' %> />
+        <span class="check-box mt-0.5 w-5 h-5 shrink-0 rounded-md border-2 border-stone-300 flex items-center justify-center transition">
+          <svg class="w-3.5 h-3.5 text-white opacity-0 transition" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 010 1.4l-8 8a1 1 0 01-1.4 0l-4-4a1 1 0 111.4-1.4L8 12.6l7.3-7.3a1 1 0 011.4 0z" clip-rule="evenodd"/></svg>
+        </span>
+        <span>
+          <span class="block text-sm font-semibold text-ink">Todavía no tengo impresora</span>
+          <span class="block text-xs text-muted mt-0.5">Puedes vender igual: tus tickets salen en PDF y la cocina los ve en pantalla. Haz la prueba cuando la compres.</span>
+        </span>
+      </label>
+    </div>
+
+    <div class="mt-10 flex flex-wrap items-center gap-4 border-t border-borderwarm pt-8">
+      <button id="btnContinuar" class="btn-primary text-base">Todo listo, lanzar mi tienda <span aria-hidden="true">→</span></button>
+      <a href="/montar/<%= business.slug %>/menu" class="text-sm font-semibold text-muted hover:text-ink">← Volver al menú</a>
+      <p id="faltan" class="w-full text-sm text-muted"></p>
+    </div>
+  </section>
+
+  <!-- Prueba de impresión -->
+  <aside>
+    <div class="lg:sticky lg:top-10 rounded-[1.75rem] bg-ink text-canvas p-6">
+      <div class="flex items-center justify-between">
+        <p class="font-display font-bold text-xl">Prueba de impresión</p>
+        <span id="estadoPrueba" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-700 text-stone-200">Pendiente</span>
+      </div>
+
+      <div class="mt-5 rounded-2xl bg-stone-800/70 py-6 flex justify-center overflow-hidden">
+        <div id="ticket" class="ticket px-4 pt-4 text-[11px] leading-snug">
+          <p class="text-center font-bold text-[13px] uppercase"><%= business.name %></p>
+          <p class="text-center">TICKET DE PRUEBA</p>
+          <p class="text-center" id="tkFecha"></p>
+          <p class="border-t border-dashed border-stone-400 my-2"></p>
+          <% (muestra.length ? muestra : [{ name: 'Platillo de ejemplo', price_direct: 100 }]).forEach(it => { %>
+            <p class="flex justify-between gap-2"><span class="truncate">1x <%= it.name %></span><span>$<%= Number(it.price_direct).toLocaleString('es-MX', { maximumFractionDigits: 0 }) %></span></p>
+          <% }) %>
+          <p class="border-t border-dashed border-stone-400 my-2"></p>
+          <p class="flex justify-between font-bold"><span>|&lt;</span><span id="tkAncho"><%= equipo.ancho %> mm</span><span>&gt;|</span></p>
+          <p class="border-t border-dashed border-stone-400 my-2"></p>
+          <p class="text-center">Si lees todo completo,<br>tu impresora quedó lista.</p>
+        </div>
+      </div>
+
+      <div class="mt-5 space-y-2.5">
+        <button id="btnConectar" class="w-full rounded-full border border-stone-600 hover:border-canvas py-3 text-sm font-bold transition flex items-center justify-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-stone-500" id="ledUsb"></span>
+          <span id="txtConectar">1 · Conectar impresora USB</span>
+        </button>
+        <button id="btnImprimir" class="w-full rounded-full bg-canvas text-ink hover:bg-white py-3 text-sm font-bold transition">2 · Imprimir ticket de prueba</button>
+      </div>
+
+      <!-- Confirmación humana -->
+      <div id="pregunta" class="hidden mt-5 rounded-2xl bg-stone-800 p-4 rise">
+        <p class="text-sm font-bold">¿Salió completo y se lee bien?</p>
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <button data-resultado="1" class="rounded-full bg-emerald-500 text-ink font-bold text-sm py-2.5">Sí, quedó</button>
+          <button data-resultado="0" class="rounded-full bg-stone-700 text-canvas font-bold text-sm py-2.5">No, salió mal</button>
+        </div>
+      </div>
+
+      <div id="ayuda" class="hidden mt-5 rounded-2xl border border-stone-700 p-4 text-[13px] text-stone-300 space-y-1.5 rise">
+        <p class="font-bold text-canvas">Revisa esto y vuelve a intentar:</p>
+        <p>• Papel en blanco: el rollo va al revés, la cara térmica va hacia el cabezal.</p>
+        <p>• Texto cortado: cambia el ancho a 58 mm o 80 mm según tu rollo.</p>
+        <p>• No imprime por USB: usa Chrome o Edge y elige el puerto de la impresora.</p>
+        <p>• Desde la ventana de impresión: elige tu impresora térmica y márgenes “Ninguno”.</p>
+      </div>
+      <p id="ultimaPrueba" class="text-xs text-stone-400 mt-4"></p>
+    </div>
+  </aside>
+</div>
+
+<script src="/js/thermalPrinter.js"></script>
+<script>
+(() => {
+  const SLUG = <%- JSON.stringify(business.slug) %>;
+  const NEGOCIO = <%- JSON.stringify({ name: business.name, whatsapp: business.whatsapp, city: business.city }).replace(/</g, '\\u003c') %>;
+  const MUESTRA = <%- JSON.stringify(muestra.map(i => ({ name: i.name, price_direct: i.price_direct }))).replace(/</g, '\\u003c') %>;
+  const REQUERIDOS = <%- JSON.stringify(equipoLista.filter(i => i.requerido).map(i => i.key)) %>;
+  let equipo = <%- JSON.stringify(equipo).replace(/</g, '\\u003c') %>;
+  const { toast, api } = window.fogon;
+  const $ = (id) => document.getElementById(id);
+  let ultimoModo = null;
+
+  // ── Detección ──
+  const est = FogonPrinter.estadoImpresora();
+  $('detNavegador').innerHTML = est.soportaSerial
+    ? '<p class="font-bold text-ok">✓ Navegador compatible con USB</p><p class="text-xs text-muted mt-0.5">Puedes conectar tu impresora directo.</p>'
+    : '<p class="font-bold text-amber-700">Usa Chrome o Edge para USB directo</p><p class="text-xs text-muted mt-0.5">Mientras, imprimimos con la ventana de impresión.</p>';
+  function pintarInternet() {
+    $('detInternet').innerHTML = navigator.onLine
+      ? '<p class="font-bold text-ok">✓ Conectado a internet</p><p class="text-xs text-muted mt-0.5">Los pedidos llegarán en tiempo real.</p>'
+      : '<p class="font-bold text-alert">Sin conexión</p><p class="text-xs text-muted mt-0.5">Revisa tu Wi-Fi o datos.</p>';
+  }
+  pintarInternet();
+  window.addEventListener('online', pintarInternet);
+  window.addEventListener('offline', pintarInternet);
+  if (!est.soportaSerial) $('btnConectar').classList.add('hidden');
+  $('tkFecha').textContent = new Date().toLocaleString('es-MX');
+
+  // ── Estado ──
+  function faltan() {
+    const f = [];
+    const nombres = {};
+    document.querySelectorAll('#checklist [data-key]').forEach((el) => { nombres[el.dataset.key] = el.querySelector('.font-semibold').firstChild.textContent.trim(); });
+    REQUERIDOS.forEach((k) => { if (!equipo.items[k]) f.push(nombres[k]); });
+    if (!equipo.sinImpresora && !(equipo.prueba && equipo.prueba.ok)) f.push('imprimir el ticket de prueba (o marcar que aún no tienes impresora)');
+    return f;
+  }
+  function pintar() {
+    document.querySelectorAll('#checklist input').forEach((i) => { i.checked = !!equipo.items[i.name]; });
+    $('sinImpresora').checked = !!equipo.sinImpresora;
+    $('contador').textContent = Object.values(equipo.items).filter(Boolean).length;
+    const ancho = Number(equipo.ancho) === 58 ? 58 : 80;
+    $('ticket').style.width = ancho === 58 ? '170px' : '232px';
+    $('tkAncho').textContent = ancho + ' mm';
+
+    const p = equipo.prueba;
+    const badge = $('estadoPrueba');
+    if (p && p.ok) { badge.textContent = '✓ Aprobada'; badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500 text-ink'; }
+    else if (p) { badge.textContent = 'Reintentar'; badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-alert text-white'; }
+    else if (equipo.sinImpresora) { badge.textContent = 'Omitida'; badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500 text-ink'; }
+    else { badge.textContent = 'Pendiente'; badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-stone-700 text-stone-200'; }
+    $('ultimaPrueba').textContent = p
+      ? `Última prueba: ${new Date(p.fecha).toLocaleString('es-MX')} · ${p.modo === 'escpos_serial' ? 'USB directo (ESC/POS)' : 'ventana de impresión ' + p.ancho + ' mm'}`
+      : '';
+
+    const f = faltan();
+    $('btnContinuar').disabled = f.length > 0;
+    $('faltan').textContent = f.length ? 'Te falta: ' + f.join(' · ') : '';
+  }
+
+  let guardarTimer;
+  function guardar() {
+    clearTimeout(guardarTimer);
+    guardarTimer = setTimeout(async () => {
+      const r = await api(`/api/montar/${SLUG}/equipo`, 'PUT', {
+        items: equipo.items, ancho: equipo.ancho, sinImpresora: equipo.sinImpresora,
+      });
+      if (!r.ok) toast(r.data.message || 'No se guardó tu checklist.', 'error');
+    }, 250);
+  }
+
+  $('checklist').addEventListener('change', (e) => {
+    equipo.items[e.target.name] = e.target.checked;
+    pintar(); guardar();
+  });
+  $('anchos').addEventListener('change', (e) => {
+    equipo.ancho = Number(e.target.value);
+    pintar(); guardar();
+  });
+  $('sinImpresora').addEventListener('change', (e) => {
+    equipo.sinImpresora = e.target.checked;
+    pintar(); guardar();
+  });
+
+  // ── Impresión ──
+  $('btnConectar').addEventListener('click', async () => {
+    try {
+      await FogonPrinter.conectarImpresoraSerial();
+      $('ledUsb').className = 'w-2 h-2 rounded-full bg-emerald-400';
+      $('txtConectar').textContent = 'Impresora conectada por USB';
+      toast('Impresora conectada');
+    } catch (err) {
+      if (err && err.name === 'NotFoundError') return; // canceló el selector
+      toast(err.message || 'No se pudo conectar la impresora.', 'error');
+    }
+  });
+
+  $('btnImprimir').addEventListener('click', async () => {
+    const tk = $('ticket');
+    tk.classList.remove('imprimiendo'); void tk.offsetWidth; tk.classList.add('imprimiendo');
+    try {
+      const r = await FogonPrinter.imprimirPrueba(NEGOCIO, MUESTRA.length ? MUESTRA : [{ name: 'Platillo de ejemplo', price_direct: 100 }], equipo.ancho);
+      ultimoModo = r.mode;
+      $('ayuda').classList.add('hidden');
+      $('pregunta').classList.remove('hidden');
+    } catch (err) {
+      toast(err.message || 'No se pudo imprimir.', 'error');
+    }
+  });
+
+  $('pregunta').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-resultado]');
+    if (!b) return;
+    const ok = b.dataset.resultado === '1';
+    const r = await api(`/api/montar/${SLUG}/equipo/prueba`, 'POST', { ok, modo: ultimoModo });
+    if (!r.ok) return toast(r.data.message || 'No se pudo registrar la prueba.', 'error');
+    equipo = r.data.equipo;
+    $('pregunta').classList.add('hidden');
+    $('ayuda').classList.toggle('hidden', ok);
+    pintar();
+    toast(ok ? '¡Impresora lista para vender!' : 'Revisa los consejos y vuelve a imprimir.', ok ? undefined : 'error');
+  });
+
+  $('btnContinuar').addEventListener('click', async () => {
+    const btn = $('btnContinuar');
+    btn.disabled = true;
+    clearTimeout(guardarTimer);
+    await api(`/api/montar/${SLUG}/equipo`, 'PUT', { items: equipo.items, ancho: equipo.ancho, sinImpresora: equipo.sinImpresora });
+    const r = await api(`/api/montar/${SLUG}/equipo/confirmar`, 'POST');
+    if (!r.ok) { pintar(); return toast(r.data.message || 'Aún falta algo.', 'error'); }
+    window.location.href = r.data.next;
+  });
+
+  pintar();
+})();
+</script>
+<%- include('partials/wizard-close') %>

@@ -1,0 +1,7 @@
+node_modules/
+.env
+data/
+public/menus/*.pdf
+public/qr/*.png
+!public/menus/.gitkeep
+*.log

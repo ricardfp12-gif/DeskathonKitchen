@@ -1,0 +1,404 @@
+<%- include('partials/wizard-open') %>
+<div class="max-w-6xl mx-auto px-5 sm:px-8 py-10 lg:py-14 grid xl:grid-cols-[1fr_340px] gap-12">
+  <section class="min-w-0">
+    <div class="rise flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="fx-eyebrow !text-fire">Paso 02 · Menú</p>
+        <h1 class="font-display text-4xl sm:text-5xl font-bold leading-[1.05] mt-3 text-ink">¿Qué vas a vender?</h1>
+      </div>
+    </div>
+
+    <!-- Estado vacío: arrancar con IA -->
+    <div id="vacio" class="mt-10 hidden">
+      <div class="rounded-[1.75rem] border border-borderwarm bg-white p-7 sm:p-9 relative overflow-hidden">
+        <div class="absolute -right-16 -top-16 w-56 h-56 rounded-full opacity-10" style="background: var(--marca)"></div>
+        <p class="font-display text-2xl font-bold text-ink">Empieza con un borrador</p>
+        <p class="text-muted text-sm mt-2 max-w-md">Los agentes proponen 6 platillos para “<%= business.cuisine_type %>”, los costean en MXN y te sugieren precios con 65% de margen.</p>
+        <div class="flex flex-wrap gap-3 mt-6">
+          <button id="btnBorrador" class="btn-primary">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v3m0 12v3m9-9h-3M6 12H3m15.4-6.4-2.1 2.1M7.7 16.3l-2.1 2.1m12.8 0-2.1-2.1M7.7 7.7 5.6 5.6"/></svg>
+            Armar borrador con IA
+          </button>
+          <button class="btn-ghost" data-nuevo>Empezar desde cero</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monitor de agentes -->
+    <div id="monitor" class="hidden mt-8 rounded-[1.75rem] bg-ink text-canvas p-6">
+      <div class="flex items-center justify-between">
+        <p class="font-display font-bold text-lg">Agentes trabajando</p>
+        <span id="monitorBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-terracotta text-white">En curso</span>
+      </div>
+      <ol id="feed" class="mt-4 space-y-2.5 text-sm"></ol>
+    </div>
+
+    <!-- Lista de platillos -->
+    <div id="editor" class="hidden mt-10">
+      <div class="grid grid-cols-3 gap-3 mb-6">
+        <div class="rounded-2xl bg-white border border-borderwarm p-4">
+          <p class="text-xs font-semibold text-muted">Platillos</p>
+          <p id="kpiCount" class="font-display text-3xl font-bold tabular-nums mt-1">0</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-borderwarm p-4">
+          <p class="text-xs font-semibold text-muted">Margen promedio</p>
+          <p id="kpiMargen" class="font-display text-3xl font-bold tabular-nums mt-1">0%</p>
+        </div>
+        <div class="rounded-2xl bg-white border border-borderwarm p-4">
+          <p class="text-xs font-semibold text-muted">Ticket típico</p>
+          <p id="kpiTicket" class="font-display text-3xl font-bold tabular-nums mt-1">$0</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between mb-3">
+        <p class="text-sm font-bold text-ink">Tu carta</p>
+        <div class="flex gap-2">
+          <button id="btnRehacer" class="text-xs font-semibold text-muted hover:text-ink px-3 py-2">Rehacer con IA</button>
+          <button class="btn-ghost text-sm" data-nuevo>+ Agregar platillo</button>
+        </div>
+      </div>
+      <div id="lista" class="space-y-6"></div>
+
+      <div class="mt-10 flex flex-wrap items-center gap-4 border-t border-borderwarm pt-8">
+        <button id="btnConfirmar" class="btn-primary text-base">Confirmar menú y seguir <span aria-hidden="true">→</span></button>
+        <a href="/montar/<%= business.slug %>/identidad" class="text-sm font-semibold text-muted hover:text-ink">← Volver a identidad</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Vista previa en vivo -->
+  <aside class="hidden xl:block">
+    <div class="sticky top-10">
+      <p class="fx-eyebrow mb-4 text-center">Vista previa de tu tienda</p>
+      <div class="phone mx-auto">
+        <div class="phone-screen flex flex-col">
+          <div class="phone-notch"></div>
+          <div class="flex-1 overflow-y-auto no-scrollbar pb-20">
+            <div class="pv-stage pt-11 px-4 pb-5">
+              <div class="flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl bg-white/15 ring-1 ring-white/25 flex items-center justify-center font-extrabold text-xs"><%= business.brand_initials %></span>
+                <div class="min-w-0">
+                  <p class="font-extrabold text-sm leading-tight truncate"><%= business.name %></p>
+                  <p id="pvSlogan" class="fx-mono text-[9px] uppercase tracking-[.16em] text-white/60 truncate"><%= business.slogan || business.cuisine_type %></p>
+                </div>
+              </div>
+              <div id="pvStar" class="relative pt-6"></div>
+            </div>
+            <div id="pvCats" class="flex gap-1.5 px-4 py-3 overflow-x-auto no-scrollbar"></div>
+            <div id="pvLista" class="px-4 grid grid-cols-2 gap-2"></div>
+          </div>
+          <div class="absolute bottom-0 inset-x-0 p-3">
+            <div class="rounded-full text-white text-xs font-bold py-2 pl-4 pr-2 flex items-center justify-between cart-pill">
+              <span class="fx-mono">$0</span><span class="rounded-full px-3 py-1.5" style="background: var(--marca)">Pedir →</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Editor de platillo -->
+<dialog id="dlg" class="rounded-[1.75rem] p-0 w-[min(560px,94vw)] shadow-2xl">
+  <form id="formItem" method="dialog" class="p-6 sm:p-8">
+    <div class="flex items-start justify-between">
+      <p id="dlgTitulo" class="font-display text-2xl font-bold text-ink">Nuevo platillo</p>
+      <button type="button" data-cerrar class="w-9 h-9 rounded-full hover:bg-canvas text-muted text-xl leading-none" aria-label="Cerrar">×</button>
+    </div>
+
+    <div class="mt-6 space-y-4">
+      <div>
+        <label class="label" for="i-name">Nombre</label>
+        <input id="i-name" name="name" class="field font-semibold" maxlength="160" required />
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label class="label" for="i-cat">Categoría</label>
+          <input id="i-cat" name="category" class="field" maxlength="80" list="cats" placeholder="Ej. Tacos, Bebidas" />
+          <datalist id="cats"></datalist>
+        </div>
+        <div>
+          <label class="label" for="i-price">Precio en tu tienda</label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-muted font-semibold">$</span>
+            <input id="i-price" name="price_direct" type="number" min="0" step="1" class="field !pl-8 tabular-nums font-bold text-lg" placeholder="Sugerido" />
+          </div>
+        </div>
+      </div>
+      <div>
+        <label class="label" for="i-desc">Descripción</label>
+        <textarea id="i-desc" name="description" rows="2" maxlength="300" class="field" placeholder="Lo que lleva, en una línea antojable"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="label" for="i-ing">Te cuesta en insumos</label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-muted font-semibold">$</span>
+            <input id="i-ing" name="ingredient_cost" type="number" min="0" step="0.5" class="field !pl-8 tabular-nums" value="0" />
+          </div>
+        </div>
+        <div>
+          <label class="label" for="i-pkg">Empaque</label>
+          <div class="relative">
+            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-muted font-semibold">$</span>
+            <input id="i-pkg" name="packaging_cost" type="number" min="0" step="0.5" class="field !pl-8 tabular-nums" value="8" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Costeo en vivo -->
+      <div id="costeo" class="rounded-2xl bg-canvas border border-borderwarm p-4 grid grid-cols-3 gap-3 text-center">
+        <div><p class="text-[11px] font-semibold text-muted">Costo real</p><p data-c="totalCost" class="font-bold tabular-nums mt-0.5">—</p></div>
+        <div><p class="text-[11px] font-semibold text-muted">Ganas por platillo</p><p data-c="netProfit" class="font-bold tabular-nums mt-0.5">—</p></div>
+        <div><p class="text-[11px] font-semibold text-muted">Margen</p><p data-c="marginPct" class="font-bold tabular-nums mt-0.5">—</p></div>
+        <div class="col-span-3 flex flex-wrap items-center justify-between gap-2 border-t border-borderwarm pt-3 text-xs">
+          <span class="text-muted">Incluye 8% de merma · Precio en apps (+28%): <b data-c="priceDelivery" class="text-ink tabular-nums">—</b></span>
+          <button type="button" id="usarSugerido" class="font-bold underline underline-offset-2 text-ink">Usar sugerido <span data-c="suggestedPrice" class="tabular-nums"></span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-7 flex items-center justify-between gap-3">
+      <button type="button" id="btnBorrar" class="text-sm font-semibold text-alert hover:underline hidden">Borrar platillo</button>
+      <div class="flex gap-2 ml-auto">
+        <button type="button" data-cerrar class="btn-ghost">Cancelar</button>
+        <button type="submit" id="btnGuardarItem" class="btn-primary">Guardar</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const SLUG = <%- JSON.stringify(business.slug) %>;
+  let items = <%- JSON.stringify(menuItems).replace(/</g, '\\u003c') %>;
+  const { esc, mxn, toast, api } = window.fogon;
+  const $ = (id) => document.getElementById(id);
+  const dlg = $('dlg');
+  const formItem = $('formItem');
+  let editando = null;
+
+  function salud(m) {
+    m = Number(m);
+    if (m >= 60) return { txt: 'Sano', cls: 'bg-emerald-50 text-ok' };
+    if (m >= 45) return { txt: 'Justo', cls: 'bg-amber-50 text-amber-700' };
+    return { txt: 'Bajo', cls: 'bg-red-50 text-alert' };
+  }
+  function agrupar() {
+    const g = {};
+    items.forEach((it) => { (g[it.category || 'Especialidades'] ||= []).push(it); });
+    return g;
+  }
+
+  function render() {
+    const hay = items.length > 0;
+    $('vacio').classList.toggle('hidden', hay);
+    $('editor').classList.toggle('hidden', !hay);
+    const grupos = agrupar();
+
+    // KPIs (promedios simples sobre valores calculados por finanzasTool)
+    const n = items.length;
+    $('kpiCount').textContent = n;
+    $('kpiMargen').textContent = n ? Math.round(items.reduce((a, i) => a + Number(i.margin_pct), 0) / n) + '%' : '0%';
+    $('kpiTicket').textContent = n ? mxn(Math.round(items.reduce((a, i) => a + Number(i.price_direct), 0) / n * 1.45)) : '$0';
+
+    $('lista').innerHTML = Object.entries(grupos).map(([cat, arr]) => `
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-[.16em] text-muted mb-2">${esc(cat)}</p>
+        <div class="rounded-2xl bg-white border border-borderwarm divide-y divide-borderwarm overflow-hidden">
+          ${arr.map((it) => {
+            const s = salud(it.margin_pct);
+            return `
+            <button data-edit="${it.id}" class="w-full text-left flex items-center gap-4 px-4 sm:px-5 py-4 hover:bg-canvas transition group">
+              <div class="min-w-0 flex-1">
+                <p class="font-semibold text-ink truncate">${esc(it.name)}</p>
+                <p class="text-xs text-muted truncate">${esc(it.description) || 'Sin descripción'}</p>
+              </div>
+              <span class="hidden sm:inline text-[11px] font-bold px-2 py-1 rounded-full ${s.cls}">${s.txt} · ${Math.round(it.margin_pct)}%</span>
+              <span class="font-display font-bold text-lg tabular-nums w-20 text-right">${mxn(it.price_direct)}</span>
+              <span class="text-muted group-hover:text-ink">›</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>`).join('');
+
+    $('cats').innerHTML = Object.keys(grupos).map((c) => `<option value="${esc(c)}">`).join('');
+
+    // Vista previa móvil
+    $('pvCats').innerHTML = Object.keys(grupos).map((c, i) =>
+      `<span class="shrink-0 text-[10px] font-bold px-3 py-1.5 rounded-full ${i === 0 ? 'bg-white text-black' : 'border border-white/10 text-white/70'}">${esc(c)}</span>`
+    ).join('');
+    const todos = Object.values(grupos).flat();
+    const estrella = todos[0];
+    if (estrella) {
+      const a = fxFood.arte(estrella.name, estrella.category);
+      $('pvStar').innerHTML = `
+        <div class="pv-word !top-[18%]">${esc(a.palabra)}</div>
+        <div class="pv-dish">${a.icono}</div>
+        <p class="text-center font-extrabold text-base leading-tight mt-4 px-2">${esc(estrella.name)}</p>
+        <div class="flex items-center justify-center gap-3 mt-3">
+          <span class="fx-mono font-bold text-xl">${mxn(estrella.price_direct)}</span>
+          <span class="rounded-full text-white text-[11px] font-bold px-3 py-1.5" style="background: var(--marca)">+ Agregar</span>
+        </div>
+        <p class="fx-mono text-[9px] text-white/50 text-center mt-3">01 / ${String(Math.min(todos.length, 6)).padStart(2, '0')}</p>`;
+    } else {
+      $('pvStar').innerHTML = '<div class="pv-dish">🍽️</div>';
+    }
+    $('pvLista').innerHTML = hay
+      ? todos.map((it) => `
+            <div class="rounded-2xl bg-[#131A26] border border-white/5 overflow-hidden">
+              <div class="h-16 grid place-items-center text-3xl" style="background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--marca) 55%, transparent), transparent 70%), #10151f">${fxFood.arte(it.name, it.category).icono}</div>
+              <div class="p-2">
+                <p class="text-[10px] font-bold leading-snug truncate">${esc(it.name)}</p>
+                <div class="flex items-center justify-between mt-1">
+                  <span class="fx-mono text-[10px] font-bold">${mxn(it.price_direct)}</span>
+                  <span class="w-5 h-5 rounded-full text-white grid place-items-center text-[11px] font-bold" style="background: var(--marca)">+</span>
+                </div>
+              </div>
+            </div>`).join('')
+      : '<p class="col-span-2 text-center fx-eyebrow pt-6">Tu menú aparece aquí</p>';
+  }
+
+  // ───── Editor ─────
+  let costeoTimer;
+  async function recostear() {
+    clearTimeout(costeoTimer);
+    costeoTimer = setTimeout(async () => {
+      const fd = Object.fromEntries(new FormData(formItem));
+      const r = await fetch('/api/montar/costeo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fd),
+      }).then((x) => x.json()).catch(() => null);
+      if (!r) return;
+      const set = (k, v) => document.querySelectorAll(`[data-c="${k}"]`).forEach((el) => (el.textContent = v));
+      set('totalCost', mxn(r.totalCost));
+      set('netProfit', mxn(r.netProfit));
+      set('priceDelivery', mxn(r.priceDelivery));
+      set('suggestedPrice', mxn(r.suggestedPrice));
+      set('marginPct', r.marginPct + '%');
+      const m = document.querySelector('[data-c="marginPct"]');
+      m.className = 'font-bold tabular-nums mt-0.5 ' + (r.salud === 'sano' ? 'text-ok' : r.salud === 'justo' ? 'text-amber-600' : 'text-alert');
+      $('usarSugerido').dataset.precio = r.suggestedPrice;
+      $('i-price').placeholder = `Sugerido ${r.suggestedPrice}`;
+    }, 180);
+  }
+  formItem.addEventListener('input', recostear);
+  $('usarSugerido').addEventListener('click', () => {
+    $('i-price').value = $('usarSugerido').dataset.precio || '';
+    recostear();
+  });
+
+  function abrir(item) {
+    editando = item || null;
+    formItem.reset();
+    $('dlgTitulo').textContent = item ? 'Editar platillo' : 'Nuevo platillo';
+    $('btnBorrar').classList.toggle('hidden', !item);
+    $('i-name').value = item ? item.name : '';
+    $('i-cat').value = item ? item.category : (Object.keys(agrupar())[0] || '');
+    $('i-desc').value = item ? item.description : '';
+    $('i-ing').value = item ? Number(item.ingredient_cost) : 0;
+    $('i-pkg').value = item ? Number(item.packaging_cost) : 8;
+    $('i-price').value = item ? Number(item.price_direct) : '';
+    dlg.showModal();
+    $('i-name').focus();
+    recostear();
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-nuevo]')) abrir(null);
+    const ed = e.target.closest('[data-edit]');
+    if (ed) abrir(items.find((i) => String(i.id) === ed.dataset.edit));
+    if (e.target.closest('[data-cerrar]')) dlg.close();
+  });
+
+  formItem.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const datos = Object.fromEntries(new FormData(formItem));
+    if ((datos.name || '').trim().length < 2) { $('i-name').classList.add('invalid'); $('i-name').focus(); return; }
+    $('i-name').classList.remove('invalid');
+    const btn = $('btnGuardarItem');
+    btn.disabled = true;
+    const r = editando
+      ? await api(`/api/montar/${SLUG}/items/${editando.id}`, 'PUT', datos)
+      : await api(`/api/montar/${SLUG}/items`, 'POST', datos);
+    btn.disabled = false;
+    if (!r.ok) return toast(r.data.message || 'No se pudo guardar.', 'error');
+    if (editando) items = items.map((i) => (i.id === editando.id ? r.data.item : i));
+    else items.push(r.data.item);
+    items.sort((a, b) => String(a.category).localeCompare(b.category) || a.id - b.id);
+    dlg.close();
+    render();
+    toast(editando ? 'Platillo actualizado' : 'Platillo agregado');
+  });
+
+  $('btnBorrar').addEventListener('click', async () => {
+    if (!editando || !confirm(`¿Borrar “${editando.name}” de tu menú?`)) return;
+    const r = await api(`/api/montar/${SLUG}/items/${editando.id}`, 'DELETE');
+    if (!r.ok) return toast('No se pudo borrar.', 'error');
+    items = items.filter((i) => i.id !== editando.id);
+    dlg.close();
+    render();
+    toast('Platillo borrado');
+  });
+
+  // ───── Borrador con IA (SSE) ─────
+  function correrAgentes(reemplazar) {
+    $('monitor').classList.remove('hidden');
+    $('vacio').classList.add('hidden');
+    $('feed').innerHTML = '';
+    $('monitorBadge').textContent = 'En curso';
+    $('monitorBadge').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-terracotta text-white';
+    const es = new EventSource(`/api/montar/${SLUG}/menu/borrador${reemplazar ? '?reemplazar=1' : ''}`);
+    es.addEventListener('step', (ev) => {
+      const d = JSON.parse(ev.data);
+      const id = 'ag-' + d.agent.replace(/\W+/g, '-');
+      let li = document.getElementById(id);
+      if (!li) { li = document.createElement('li'); li.id = id; li.className = 'rise'; $('feed').appendChild(li); }
+      const ok = d.status === 'done';
+      li.innerHTML = `
+        <div class="flex gap-3 p-3 rounded-xl ${ok ? 'bg-stone-800/60' : 'bg-stone-800'}">
+          <span class="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${ok ? 'bg-emerald-500 text-ink' : 'bg-terracotta text-white animate-pulse'}">${ok ? '✓' : '•'}</span>
+          <div><p class="text-xs font-bold uppercase tracking-wide ${ok ? 'text-emerald-300' : 'text-orange-300'}">${esc(d.agent)}</p>
+          <p class="text-stone-200 text-[13px] mt-0.5">${esc(d.message)}</p></div>
+        </div>`;
+    });
+    es.addEventListener('complete', (ev) => {
+      es.close();
+      items = JSON.parse(ev.data).menuItems;
+      $('monitorBadge').textContent = 'Listo';
+      $('monitorBadge').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-ok text-white';
+      render();
+      setTimeout(() => $('monitor').classList.add('hidden'), 2500);
+      toast('Borrador listo. Toca un platillo para ajustarlo.');
+    });
+    es.addEventListener('error_msg', (ev) => {
+      es.close();
+      $('monitorBadge').textContent = 'Error';
+      $('monitorBadge').className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-alert text-white';
+      toast(JSON.parse(ev.data).message, 'error');
+      render();
+    });
+    es.onerror = () => { es.close(); render(); };
+  }
+  $('btnBorrador').addEventListener('click', () => correrAgentes(false));
+  $('btnRehacer').addEventListener('click', () => {
+    if (confirm('Esto reemplaza todos tus platillos actuales por un nuevo borrador. ¿Continuar?')) correrAgentes(true);
+  });
+
+  // ───── Confirmar ─────
+  $('btnConfirmar').addEventListener('click', async () => {
+    const btn = $('btnConfirmar');
+    btn.disabled = true;
+    btn.textContent = 'Generando tu menú PDF...';
+    const r = await api(`/api/montar/${SLUG}/menu/confirmar`, 'POST');
+    if (!r.ok) {
+      btn.disabled = false;
+      btn.innerHTML = 'Confirmar menú y seguir <span aria-hidden="true">→</span>';
+      return toast(r.data.message || 'No se pudo confirmar.', 'error');
+    }
+    window.location.href = r.data.next;
+  });
+
+  render();
+})();
+</script>
+<%- include('partials/wizard-close') %>

@@ -1,0 +1,169 @@
+<%- include('partials/head') %>
+<%- include('partials/nav') %>
+
+<main class="max-w-[1600px] mx-auto overflow-x-hidden px-4 sm:px-6 py-6">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div class="flex items-center gap-4">
+      <span class="fx-chip border-emerald-500/30 text-emerald-300"><span class="live-dot"></span>KDS en vivo</span>
+      <span class="fx-mono text-3xl sm:text-4xl font-bold tabular-nums" id="kdsClock">--:--</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="fx-chip text-muted">🟢 &lt;5 · 🟠 5–9 · 🔴 10+ min</span>
+      <button type="button" id="soundToggleBtn" onclick="toggleSound()" class="fx-btn fx-btn-ghost !py-2 text-xs">🔊 Sonido</button>
+      <button type="button" onclick="window.KdsAudio.sonarNuevaComanda()" class="fx-btn fx-btn-ghost !py-2 text-xs" aria-label="Probar alerta">🔔</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <% [
+      ['Pendientes', 'Pending', 'bg-rose-500', 'text-rose-300'],
+      ['En plancha', 'Preparing', 'bg-amber-500', 'text-amber-300'],
+      ['Listos', 'Ready', 'bg-emerald-500', 'text-emerald-300'],
+    ].forEach(([titulo, id, barra, texto]) => { %>
+      <section class="bento p-3 min-w-0 lg:min-h-[70vh] flex flex-col">
+        <div class="flex items-center justify-between px-2 pt-1 pb-3">
+          <h2 class="flex items-center gap-2 font-extrabold tracking-tight"><span class="w-2.5 h-2.5 rounded-full <%= barra %>"></span><%= titulo %></h2>
+          <span id="count<%= id %>" class="fx-mono text-2xl font-bold tabular-nums <%= texto %>">0</span>
+        </div>
+        <div id="col<%= id %>" class="space-y-3 flex-1"></div>
+      </section>
+    <% }) %>
+  </div>
+</main>
+
+<script src="/sounds/kdsAudio.js"></script>
+<script>
+  const SLUG = '<%= business.slug %>';
+  const DELAY_LIMIT_MIN = 10;
+  let soundEnabled = true;
+  let knownOrderIds = new Set();
+  let alertedDelayIds = new Set();
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    const btn = document.getElementById('soundToggleBtn');
+    btn.textContent = soundEnabled ? '🔊 Sonido' : '🔇 Silencio';
+  }
+
+  function minsElapsed(iso) {
+    return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  }
+
+  async function moveOrder(orderId, status) {
+    await fetch(`/api/kds/${SLUG}/orders/${orderId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    fetchOrders();
+  }
+
+  const escK = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function nivel(mins, status) {
+    if (status === 'ready') return { borde: 'border-emerald-500/50', chip: 'bg-emerald-500 text-black', glow: '0 0 0 1px rgba(16,185,129,.35), 0 18px 40px -18px rgba(16,185,129,.6)' };
+    if (mins >= DELAY_LIMIT_MIN) return { borde: 'border-rose-500', chip: 'bg-rose-500 text-white animate-pulse', glow: '0 0 0 1px rgba(244,63,94,.6), 0 18px 50px -12px rgba(244,63,94,.7)' };
+    if (mins >= 5) return { borde: 'border-amber-500/60', chip: 'bg-amber-500 text-black', glow: '0 18px 40px -20px rgba(245,158,11,.6)' };
+    return { borde: 'border-emerald-500/40', chip: 'bg-emerald-500/20 text-emerald-300', glow: 'none' };
+  }
+
+  function renderCard(o) {
+    const mins = minsElapsed(o.created_at);
+    const isDelayed = o.status !== 'ready' && mins >= DELAY_LIMIT_MIN;
+
+    if (isDelayed && !alertedDelayIds.has(o.id)) {
+      alertedDelayIds.add(o.id);
+      if (soundEnabled) window.KdsAudio.sonarAlertaAtraso();
+    }
+    const n = nivel(mins, o.status);
+
+    const itemsHtml = (o.items || [])
+      .map((it) => `<li class="flex gap-3 text-base font-bold"><span class="fx-mono text-fire w-8 shrink-0">${it.quantity}×</span><span>${escK(it.item_name)}</span></li>`)
+      .join('');
+
+    let actionBtn = '';
+    if (o.status === 'pending') {
+      actionBtn = `<button onclick="moveOrder(${o.id}, 'preparing')" class="w-full bg-amber-500 hover:bg-amber-400 text-black font-extrabold py-4 rounded-2xl text-base">🔥 A la plancha</button>`;
+    } else if (o.status === 'preparing') {
+      actionBtn = `<button onclick="moveOrder(${o.id}, 'ready')" class="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold py-4 rounded-2xl text-base">✓ Listo</button>`;
+    } else if (o.status === 'ready') {
+      actionBtn = `
+        <div class="grid grid-cols-2 gap-2">
+          <a href="${escK(o.whatsappReadyUrl)}" target="_blank" class="text-center text-white font-extrabold py-4 rounded-2xl text-sm" style="background:#25D366">Avisar WA</a>
+          <button onclick="moveOrder(${o.id}, 'delivered')" class="text-black font-extrabold py-4 rounded-2xl text-sm" style="background:#fff">Entregado</button>
+        </div>`;
+    }
+
+    const canal = (o.channel || 'pos').toUpperCase();
+    return `
+      <article class="rounded-2xl p-4 border bg-[#0F1520] ${n.borde}" style="box-shadow:${n.glow}">
+        <div class="flex items-center justify-between mb-3">
+          <span class="fx-mono font-bold text-2xl tracking-tight">${escK(o.folio)}</span>
+          <span class="fx-mono text-sm font-bold px-2.5 py-1 rounded-full tabular-nums ${n.chip}" data-since="${escK(o.created_at)}">${mins}:00</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 mb-3">
+          <span class="fx-chip !text-[10px]">${canal}</span>
+          <span class="fx-chip !text-[10px]">${o.order_type === 'delivery' ? '🛵 Domicilio' : '🥡 Mostrador'}</span>
+          <span class="text-xs text-muted truncate">${escK(o.customer_name)}</span>
+        </div>
+        <ul class="space-y-1.5 mb-3 py-3 border-y border-white/5">${itemsHtml}</ul>
+        ${o.notes ? `<div class="text-sm font-semibold bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 mb-3 text-amber-200">⚠ ${escK(o.notes)}</div>` : ''}
+        ${actionBtn}
+      </article>
+    `;
+  }
+
+  function tic() {
+    const now = new Date();
+    document.getElementById('kdsClock').textContent = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    document.querySelectorAll('[data-since]').forEach((el) => {
+      const s = Math.max(0, Math.floor((now - new Date(el.dataset.since)) / 1000));
+      el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    });
+  }
+  setInterval(tic, 1000);
+
+  async function fetchOrders() {
+    try {
+      const res = await fetch(`/api/kds/${SLUG}/orders`);
+      const data = await res.json();
+      if (!data.ok) return;
+
+      const pending = [];
+      const preparing = [];
+      const ready = [];
+
+      let hasNew = false;
+      for (const o of data.orders) {
+        if (knownOrderIds.size > 0 && !knownOrderIds.has(o.id)) hasNew = true;
+        knownOrderIds.add(o.id);
+        if (o.status === 'pending') pending.push(o);
+        else if (o.status === 'preparing') preparing.push(o);
+        else if (o.status === 'ready') ready.push(o);
+      }
+
+      if (hasNew && soundEnabled) window.KdsAudio.sonarNuevaComanda();
+
+      document.getElementById('countPending').textContent = pending.length;
+      document.getElementById('countPreparing').textContent = preparing.length;
+      document.getElementById('countReady').textContent = ready.length;
+
+      document.getElementById('colPending').innerHTML = pending.length
+        ? pending.map(renderCard).join('')
+        : '<div class="h-full min-h-[120px] lg:min-h-[200px] grid place-items-center text-center text-muted"><div><p class="text-4xl">🧾</p><p class="fx-eyebrow mt-2">Sin comandas</p></div></div>';
+      document.getElementById('colPreparing').innerHTML = preparing.length
+        ? preparing.map(renderCard).join('')
+        : '<div class="h-full min-h-[120px] lg:min-h-[200px] grid place-items-center text-center text-muted"><div><p class="text-4xl">🍳</p><p class="fx-eyebrow mt-2">Plancha libre</p></div></div>';
+      document.getElementById('colReady').innerHTML = ready.length
+        ? ready.map(renderCard).join('')
+        : '<div class="h-full min-h-[120px] lg:min-h-[200px] grid place-items-center text-center text-muted"><div><p class="text-4xl">🛎️</p><p class="fx-eyebrow mt-2">Nada por entregar</p></div></div>';
+      tic();
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  fetchOrders();
+  setInterval(fetchOrders, 4000);
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/fogon.css" />
+  <style>
+    body { margin: 0; padding: 14px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #0B0F17; color: #F5F1EA; font-size: 14px; }
+    h1 { font-size: 16px; margin: 0 0 10px; display: flex; gap: 8px; align-items: center; }
+    .card { background: #141A24; border: 1px solid #263041; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+    .muted { color: #9AA3B2; font-size: 12px; }
+    .kpi { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+    a.btn, button { background: #FF5500; color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font-weight: 700; font-size: 12px; text-decoration: none; cursor: pointer; }
+    a.ghost { background: #263041; }
+    input { width: 100%; box-sizing: border-box; background: #0B0F17; color: #F5F1EA; border: 1px solid #263041; border-radius: 8px; padding: 8px; margin-bottom: 6px; font: inherit; }
+    .alerta { font-size: 12px; color: #FDBA74; margin-top: 4px; }
+    ol { margin: 6px 0 0; padding-left: 18px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #9AA3B2; }
+  </style>
+</head>
+<body>
+  <h1><span style="background:#FF5500;border-radius:6px;padding:2px 7px">F</span> FogónAI · Tus cocinas</h1>
+
+  <div class="card">
+    <form id="crear">
+      <div class="muted" style="margin-bottom:6px">Crear cocina nueva (los 4 agentes la arman)</div>
+      <input name="name" required placeholder="Nombre (ej. Tacos Don Fuego)" />
+      <input name="concept" required placeholder="¿Qué vendes? (ej. tacos de birria y consomé)" />
+      <input name="whatsapp" placeholder="WhatsApp 10 dígitos" />
+      <button id="crearBtn" type="submit">⚡ Crear con agentes</button>
+    </form>
+    <div id="resultado"></div>
+  </div>
+
+  <div id="lista">
+    <% businesses.forEach(b => { %>
+      <div class="card" data-slug="<%= b.slug %>">
+        <div class="row">
+          <div><strong><%= b.name %></strong><div class="muted"><%= b.city %></div></div>
+          <div class="row">
+            <a class="btn ghost" href="/kds/<%= b.slug %>" target="_blank">Cocina</a>
+            <a class="btn ghost" href="/pos/<%= b.slug %>" target="_blank">Caja</a>
+            <a class="btn" href="/panel/<%= b.slug %>" target="_blank">Panel</a>
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <span class="muted">Hoy <span class="kpi" data-k="ventas">…</span> / meta <span class="kpi" data-k="meta">…</span></span>
+          <span class="muted">En cocina <span class="kpi" data-k="pend">…</span></span>
+        </div>
+        <div data-k="alertas"></div>
+      </div>
+    <% }) %>
+    <% if (!businesses.length) { %><p class="muted">Aún no hay cocinas. Crea la primera arriba.</p><% } %>
+  </div>
+
+<script>
+  const mx = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 });
+  async function refrescar(card) {
+    try {
+      const r = await fetch('/api/acciones/resumen/' + card.dataset.slug).then((x) => x.json());
+      if (!r.ok) return;
+      const rep = r.reporte || {};
+      card.querySelector('[data-k=ventas]').textContent = mx(rep.ventasHoy ?? rep.salesToday);
+      card.querySelector('[data-k=meta]').textContent = mx(rep.breakEven?.breakEvenSalesDaily ?? rep.metaDiaria);
+      card.querySelector('[data-k=pend]').textContent = r.pendientesCocina;
+      const box = card.querySelector('[data-k=alertas]');
+      box.textContent = '';
+      (rep.alertas || rep.alerts || []).slice(0, 2).forEach((a) => {
+        const p = document.createElement('div');
+        p.className = 'alerta';
+        p.textContent = '⚠ ' + (a.mensaje || a.message || a.titulo || a.title || a);
+        box.appendChild(p);
+      });
+    } catch (_) { /* sin red: se reintenta en el siguiente ciclo */ }
+  }
+  const todas = () => document.querySelectorAll('[data-slug]').forEach(refrescar);
+  todas();
+  setInterval(todas, 20000);
+
+  document.getElementById('crear').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('crearBtn');
+    const out = document.getElementById('resultado');
+    btn.disabled = true; btn.textContent = 'Agentes trabajando...';
+    out.textContent = '';
+    const body = Object.fromEntries(new FormData(e.target));
+    const r = await fetch('/api/acciones/crear-cocina', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    }).then((x) => x.json()).catch(() => ({ ok: false, message: 'Sin conexión.' }));
+    btn.disabled = false; btn.textContent = '⚡ Crear con agentes';
+    if (!r.ok) { out.textContent = r.message; return; }
+    const ol = document.createElement('ol');
+    r.traza.filter((t) => t.evento === 'tool').forEach((t) => {
+      const li = document.createElement('li');
+      li.textContent = t.tool + ' — ' + t.detail;
+      ol.appendChild(li);
+    });
+    const a = document.createElement('a');
+    a.className = 'btn'; a.href = r.urls.panel; a.target = '_blank'; a.textContent = 'Abrir mi cocina →';
+    a.style.display = 'inline-block'; a.style.marginTop = '8px';
+    out.append(ol, a);
+  });
+</script>
+</body>
+</html>

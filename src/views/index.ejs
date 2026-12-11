@@ -1,0 +1,322 @@
+<%- include('partials/head') %>
+
+<main class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-10">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-fire text-white font-extrabold text-xl flex items-center justify-center shadow-[0_0_30px_-4px_rgba(255,85,0,.8)]">F</div>
+      <div>
+        <span class="font-display font-bold text-2xl tracking-tight text-ink">FogónAI</span>
+        <span class="ml-2 fx-chip !text-[10px] !py-0.5">Deskathon OS</span>
+      </div>
+    </div>
+    <span class="fx-chip text-emerald-300 border-emerald-500/30 hidden sm:inline-flex"><span class="live-dot"></span>OS para dark kitchens</span>
+  </div>
+
+  <a href="/montar" class="group block mb-8 bento bento-hover p-7 sm:p-10 relative overflow-hidden">
+    <div class="absolute -right-10 -bottom-24 w-80 h-80 rounded-full bg-fire opacity-25 blur-3xl group-hover:opacity-50 transition"></div><div class="absolute right-8 top-1/2 -translate-y-1/2 text-[9rem] hidden md:block drop-shadow-[0_30px_30px_rgba(0,0,0,.6)] group-hover:rotate-12 transition-transform duration-500" aria-hidden="true">🌮</div>
+    <p class="fx-eyebrow !text-fire">01 → 05 · Asistente</p>
+    <p class="text-4xl sm:text-6xl font-extrabold tracking-tight mt-3 max-w-2xl leading-[.95]">Monta tu<br>dark kitchen.</p>
+    <span class="fx-btn fx-btn-fire mt-7">Empezar mi cocina <span aria-hidden="true">→</span></span>
+  </a>
+
+  <p class="fx-eyebrow mb-4">⚡ Modo exprés · 4 campos</p>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- Columna izquierda: Hero + Formulario 4 campos -->
+    <div class="lg:col-span-7 bento p-6 sm:p-8">
+<div class="flex gap-2 mb-4"><span class="fx-chip !text-[10px]">4 agentes</span><span class="fx-chip !text-[10px]">MXN</span><span class="fx-chip !text-[10px]">&lt; 60 s</span></div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight mb-6">
+        Lanza tu dark kitchen operando en menos de 60 segundos.
+      </h1>
+
+      <div class="flex flex-wrap items-center gap-2 mb-5">
+        <button type="button" id="demoBtn" class="fx-btn !py-2 !px-4 text-sm border border-fire/50 text-fire hover:bg-fire/10">▶ Probar con un negocio de ejemplo</button>
+        <a href="/panel/brazas-del-barrio" class="text-xs text-muted underline hover:text-ink">o ver una cocina que ya está operando →</a>
+      </div>
+
+      <form id="onboardingForm" class="space-y-4">
+        <div>
+          <label class="block fx-eyebrow mb-2">1. Nombre de tu negocio</label>
+          <input
+            type="text"
+            name="name"
+            required
+            placeholder="Ej. Brazas del Barrio, Tacos Don Fuego, Pasta Brava..."
+            class="w-full rounded-xl border border-borderwarm bg-canvas px-4 py-3 text-sm"
+          />
+        </div>
+
+        <div>
+          <label class="block fx-eyebrow mb-2">2. ¿Qué comida vas a vender?</label>
+          <textarea
+            name="concept"
+            rows="2"
+            required
+            placeholder="Ej. Hamburguesas smash al carbón, papas con queso cheddar y malteadas artesanales"
+            class="w-full rounded-xl border border-borderwarm bg-canvas px-4 py-3 text-sm"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block fx-eyebrow mb-2">3. Ciudad y WhatsApp de pedidos</label>
+            <input
+              type="text"
+              name="city"
+              value="Guadalajara, Jal."
+              required
+              placeholder="Ej. Guadalajara, Jal."
+              class="w-full rounded-xl border border-borderwarm bg-canvas px-4 py-2.5 text-sm mb-2"
+            />
+            <input
+              type="tel"
+              name="whatsapp"
+              required
+              placeholder="WhatsApp 10 dígitos (ej. 3312345678)"
+              class="w-full rounded-xl border border-borderwarm bg-canvas px-4 py-2.5 text-sm"
+            />
+          </div>
+
+          <div>
+            <label class="block fx-eyebrow mb-2">4. Gastos fijos mensuales (MXN)</label>
+            <input
+              type="number"
+              name="fixedCostsMonthly"
+              min="0"
+              step="500"
+              value="28000"
+              required
+              class="w-full rounded-xl border border-borderwarm bg-canvas px-4 py-2.5 text-sm tabular-nums"
+            />
+            <p class="hint fx-mono text-[10px] text-muted mt-1.5">renta + luz + gas + nómina</p>
+          </div>
+        </div>
+
+        <button
+          id="launchBtn"
+          type="submit"
+          class="fx-btn fx-btn-fire w-full !rounded-2xl !py-4 text-base"
+        >
+          <span>⚡ Lanzar con agentes</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Columna derecha: Monitor en vivo SSE + Negocios activos -->
+    <div class="lg:col-span-5 space-y-6">
+      <div class="bento bento-glow p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-extrabold tracking-tight flex items-center gap-2"><span class="live-dot is-fire"></span>Pipeline de agentes</h2>
+          <span id="pipelineBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-stone-800 text-stone-300">En espera</span>
+        </div>
+
+        <div id="agentFeed" class="space-y-3 text-sm">
+          <div class="p-3 rounded-xl bg-stone-900/70 border border-stone-800 text-stone-400">
+            <span class="fx-mono text-xs">Costeo · PDF · Tienda · Ops → en espera</span>
+          </div>
+        </div>
+
+        <div id="completeActions" class="hidden mt-5 pt-4 border-t border-stone-800 space-y-2">
+          <div class="flex gap-4 items-center">
+            <img id="qrImg" alt="QR de pedidos de tu tienda" class="w-28 h-28 rounded-lg bg-white p-1 shrink-0" />
+            <div class="text-xs text-stone-300 leading-relaxed">
+              <p class="font-bold text-white text-sm mb-1">Tu cocina ya está lista</p>
+              Imprime este QR y pégalo en tu bolsa o volante: tus clientes piden desde su celular y el pedido entra a tu cocina.
+            </div>
+          </div>
+          <a id="goDashboard" href="/" class="block w-full text-center bg-terracotta hover:bg-terracottadark text-white font-bold py-2.5 rounded-xl">
+            Abrir mi panel →
+          </a>
+          <div class="grid grid-cols-3 gap-2">
+            <a id="goStore" href="/" target="_blank" class="text-center bg-stone-800 hover:bg-stone-700 text-white text-xs font-semibold py-2 rounded-lg">Tienda</a>
+            <a id="goPos" href="/" target="_blank" class="text-center bg-stone-800 hover:bg-stone-700 text-white text-xs font-semibold py-2 rounded-lg">Caja</a>
+            <a id="goKds" href="/" target="_blank" class="text-center bg-stone-800 hover:bg-stone-700 text-white text-xs font-semibold py-2 rounded-lg">Cocina</a>
+            <a id="goPdf" href="/" target="_blank" class="text-center bg-stone-800 hover:bg-stone-700 text-white text-xs font-semibold py-2 rounded-lg">Menú PDF</a>
+            <a id="goQr" href="/" download class="text-center bg-stone-800 hover:bg-stone-700 text-white text-xs font-semibold py-2 rounded-lg">Bajar QR</a>
+            <a id="goWa" href="/" target="_blank" rel="noopener" class="text-center bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-semibold py-2 rounded-lg">WhatsApp</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Negocios ya creados -->
+      <div class="bento p-6">
+        <h3 class="font-extrabold tracking-tight mb-3">Negocios activos</h3>
+        <% if (!businesses || businesses.length === 0) { %>
+          <p class="fx-eyebrow text-center py-4">Aún no hay cocinas · usa el negocio de ejemplo de arriba</p>
+        <% } else { %>
+          <div class="space-y-2.5">
+            <% businesses.forEach(b => { %>
+              <div class="flex items-center justify-between p-3 rounded-xl bg-canvas border border-borderwarm">
+                <div class="min-w-0 pr-2">
+                  <div class="font-bold text-sm text-ink truncate"><%= b.name %></div>
+                  <div class="text-xs text-muted truncate"><%= b.city %> • <%= b.concept %></div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <% if (Number(b.wizard_step) < 5) { %>
+                    <a href="/montar/<%= b.slug %>/<%= ({ 1: 'identidad', 2: 'menu', 3: 'equipo', 4: 'lanzar' })[Number(b.wizard_step)] || 'identidad' %>" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-terracotta text-white hover:opacity-90">Continuar</a>
+                  <% } else { %>
+                    <a href="/panel/<%= b.slug %>" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-ink text-white hover:opacity-90">Abrir</a>
+                  <% } %>
+                  <a href="/tienda/<%= b.slug %>" target="_blank" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-borderwarm bg-white text-ink hover:bg-canvas">Tienda</a>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  const form = document.getElementById('onboardingForm');
+  const feed = document.getElementById('agentFeed');
+  const badge = document.getElementById('pipelineBadge');
+  const btn = document.getElementById('launchBtn');
+  const completeActions = document.getElementById('completeActions');
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const params = new URLSearchParams(fd).toString();
+
+    btn.disabled = true;
+    btn.textContent = 'Ejecutando agentes autónomos...';
+    badge.textContent = 'Ejecutando';
+    badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-terracotta text-white';
+    feed.innerHTML = '';
+    completeActions.classList.add('hidden');
+
+    const es = new EventSource(`/api/onboarding/stream?${params}`);
+
+    const cardFor = (agent) => {
+      const id = 'step-' + agent.replace(/\W+/g, '-');
+      let el = document.getElementById(id);
+      if (!el) {
+        el = document.createElement('div');
+        el.id = id;
+        el.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span data-k="name" class="font-bold text-xs uppercase tracking-wide"></span>
+            <span data-k="state" class="text-xs font-semibold"></span>
+          </div>
+          <p data-k="msg" class="text-xs text-stone-200 leading-relaxed"></p>
+          <ol data-k="log" class="mt-2 space-y-1 fx-mono text-[10.5px] leading-snug"></ol>`;
+        el.querySelector('[data-k=name]').textContent = agent;
+        feed.appendChild(el);
+      }
+      return el;
+    };
+
+    es.addEventListener('step', (ev) => {
+      const data = JSON.parse(ev.data);
+      const el = cardFor(data.agent);
+      const isDone = data.status === 'done';
+      el.className = `p-3 rounded-xl border transition-colors ${
+        isDone ? 'bg-emerald-950/60 border-emerald-700/60' : 'bg-stone-900 border-orange-500/60'
+      }`;
+      el.querySelector('[data-k=name]').className = `font-bold text-xs uppercase tracking-wide ${isDone ? 'text-emerald-400' : 'text-orange-400'}`;
+      const st = el.querySelector('[data-k=state]');
+      st.className = `text-xs font-semibold ${isDone ? 'text-emerald-300' : 'text-orange-300'}`;
+      st.textContent = isDone ? '✓ Listo' : '⏳ Trabajando...';
+      el.querySelector('[data-k=msg]').textContent = data.message;
+    });
+
+    // Cada llamada real a una herramienta (función, archivo, tabla o API)
+    es.addEventListener('tool', (ev) => {
+      const data = JSON.parse(ev.data);
+      const li = document.createElement('li');
+      li.className = 'flex gap-1.5 text-stone-400';
+      const t = document.createElement('span');
+      t.className = 'text-orange-300 shrink-0';
+      t.textContent = '▸ ' + data.tool;
+      const d = document.createElement('span');
+      d.className = 'text-stone-300 min-w-0 break-words';
+      d.textContent = data.detail;
+      li.append(t, d);
+      // Desglose de insumos que el Agente Costeador usó en cada platillo
+      if (Array.isArray(data.insumos) && data.insumos.length) {
+        li.className = 'text-stone-400';
+        const head = document.createElement('div');
+        head.className = 'flex gap-1.5';
+        head.append(t, d);
+        const ul = document.createElement('ul');
+        ul.className = 'ml-4 mt-0.5 mb-1 border-l border-stone-700 pl-2 text-stone-500';
+        data.insumos.forEach((g) => {
+          const r = document.createElement('li');
+          r.className = 'flex justify-between gap-3';
+          const n = document.createElement('span');
+          n.textContent = g.nombre;
+          const c = document.createElement('span');
+          c.className = 'tabular-nums shrink-0';
+          c.textContent = '$' + Number(g.costo).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          r.append(n, c);
+          ul.appendChild(r);
+        });
+        li.replaceChildren(head, ul);
+      }
+      cardFor(data.agent).querySelector('[data-k=log]').appendChild(li);
+      feed.scrollTop = feed.scrollHeight;
+    });
+
+    es.addEventListener('complete', (ev) => {
+      const data = JSON.parse(ev.data);
+      es.close();
+      badge.textContent = 'Completado';
+      badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-ok text-white';
+      btn.disabled = false;
+      btn.textContent = 'Lanzar otro negocio';
+
+      const set = (id, url) => { if (url) document.getElementById(id).href = url; };
+      set('goDashboard', data.dashboardUrl);
+      set('goStore', data.storeUrl);
+      set('goPos', data.posUrl);
+      set('goKds', data.kdsUrl);
+      set('goPdf', data.pdfUrl);
+      set('goQr', data.qrUrl);
+      set('goWa', data.waUrl);
+      if (data.qrUrl) document.getElementById('qrImg').src = data.qrUrl + '?t=' + Date.now();
+      completeActions.classList.remove('hidden');
+      completeActions.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    es.addEventListener('error_msg', (ev) => {
+      const data = JSON.parse(ev.data);
+      es.close();
+      badge.textContent = 'Error';
+      badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-alert text-white';
+      const err = document.createElement('div');
+      err.className = 'p-3 rounded-xl bg-red-950 border border-red-700 text-red-200 text-xs';
+      err.textContent = data.message;
+      feed.appendChild(err);
+      btn.disabled = false;
+      btn.textContent = 'Reintentar';
+    });
+
+    es.onerror = () => {
+      es.close();
+      if (!completeActions.classList.contains('hidden')) return;
+      badge.textContent = 'Sin conexión';
+      btn.disabled = false;
+      btn.textContent = 'Reintentar';
+    };
+  });
+
+  // Demo de 1 clic: llena un negocio realista y lanza a los agentes
+  document.getElementById('demoBtn').addEventListener('click', () => {
+    const ejemplos = [
+      ['Birria La Güera', 'Tacos de birria de res con consomé, quesabirrias y aguas frescas de jamaica y horchata'],
+      ['Smash Bros Burgers', 'Hamburguesas smash al carbón, papas con queso cheddar y malteadas artesanales'],
+      ['Pozolería Doña Mago', 'Pozole rojo y blanco, tostadas de tinga y agua de pepino con limón'],
+    ];
+    const [n, c] = ejemplos[Math.floor(Math.random() * ejemplos.length)];
+    form.name.value = `${n} ${Math.floor(Math.random() * 90 + 10)}`;
+    form.concept.value = c;
+    form.city.value = 'Guadalajara, Jal.';
+    form.whatsapp.value = '3312345678';
+    form.fixedCostsMonthly.value = 28000;
+    form.requestSubmit();
+  });
+</script>
+</body>
+</html>

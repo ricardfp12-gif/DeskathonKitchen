@@ -1,0 +1,419 @@
+<%- include('partials/head') %>
+<% const mxn = (v, d = 2) => Number(v).toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d }); %>
+<%
+  const marcaTienda = /^#[0-9a-fA-F]{6}$/.test(business.brand_color || '') ? business.brand_color : '#FF5500';
+  const secundario = (i) => /bebida|refresco|agua|acompa|extra|postre|complement/i.test((i.category || '') + ' ' + i.name);
+  const disponibles = menuItems.filter(i => i.is_available);
+  const estrellas = [...disponibles.filter(i => !secundario(i)), ...disponibles.filter(secundario)]
+    .slice(0, 6);
+  const datosMenu = menuItems.map(i => ({
+    id: i.id, name: i.name, category: i.category || 'Especialidades', description: i.description || '',
+    price: Number(i.price_direct), available: !!i.is_available, ingredients_json: i.ingredients_json,
+  }));
+  const jsonSeguro = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
+  const catId = (c) => 'cat-' + String(c).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-');
+%>
+<script src="/js/fogon-food.js"></script>
+<style>:root { --marca: <%= marcaTienda %>; }</style>
+<script type="application/json" id="menuData"><%- jsonSeguro(datosMenu) %></script>
+<script type="application/json" id="starData"><%- jsonSeguro(estrellas.map(e => e.id)) %></script>
+
+<!-- ===================== ESCENARIO DEL PLATILLO ESTRELLA ===================== -->
+<section class="stage flex flex-col" id="stage">
+  <!-- Barra superior -->
+  <header class="relative z-10 flex items-center justify-between px-5 pt-5 max-w-6xl w-full mx-auto">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="w-11 h-11 rounded-2xl shrink-0 flex items-center justify-center font-extrabold text-white ring-1 ring-white/25 bg-white/10 backdrop-blur"><%= business.brand_initials || business.name.slice(0, 2).toUpperCase() %></span>
+      <div class="min-w-0">
+        <h1 class="font-extrabold text-lg leading-tight tracking-tight truncate"><%= business.name %></h1>
+        <p class="fx-mono text-[10px] uppercase tracking-[.2em] text-white/60 truncate"><%= business.city %></p>
+      </div>
+    </div>
+    <span class="fx-chip shrink-0"><span class="live-dot"></span><span class="fx-mono">~<%= business.prep_time_avg %> min</span></span>
+  </header>
+
+  <% if (estrellas.length) { %>
+    <div class="relative flex-1 flex flex-col items-center justify-center px-5 select-none touch-pan-y" id="stageSwipe">
+      <div class="stage-word" id="stageWord" data-parallax="0.25" aria-hidden="true"></div>
+
+      <div class="relative mt-6" data-parallax="-0.06">
+        <div class="dish" id="dish">
+          <span class="dish-emoji" id="dishIcon" aria-hidden="true"></span>
+        </div>
+        <span class="floaty" id="fl1" style="top:2%; left:-6%"></span>
+        <span class="floaty" id="fl2" style="top:18%; right:-8%; animation-delay:-2s"></span>
+        <span class="floaty" id="fl3" style="bottom:4%; left:6%; animation-delay:-4s"></span>
+      </div>
+
+      <div class="relative z-10 w-full max-w-xl text-center mt-8" id="stageInfo">
+        <p class="fx-mono text-[11px] uppercase tracking-[.25em] text-white/60" id="stageCat"></p>
+        <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight mt-2 leading-none" id="stageName"></h2>
+        <div class="flex flex-wrap justify-center gap-2 mt-4" id="stageIngs"></div>
+        <div class="flex items-center justify-center gap-4 mt-6">
+          <span class="fx-mono text-4xl font-bold tabular-nums" id="stagePrice"></span>
+          <button type="button" class="add-btn fx-btn !px-6 shadow-[0_14px_40px_-10px_var(--marca)]" id="stageAdd">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Agregar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Selector deslizable -->
+    <div class="relative z-10 w-full max-w-6xl mx-auto px-5 pb-6 pt-4">
+      <div class="flex items-center justify-between mb-3">
+        <span class="fx-mono text-sm tabular-nums"><span id="stageIdx" class="text-white font-bold">01</span><span class="text-white/40"> / <%= String(estrellas.length).padStart(2, '0') %></span></span>
+        <span class="fx-mono text-[10px] uppercase tracking-[.25em] text-white/50 hidden sm:inline">Desliza para explorar</span>
+        <div class="flex gap-2">
+          <button type="button" class="w-10 h-10 rounded-full border border-white/20 bg-white/5 grid place-items-center" onclick="mover(-1)" aria-label="Anterior">←</button>
+          <button type="button" class="w-10 h-10 rounded-full border border-white/20 bg-white/5 grid place-items-center" onclick="mover(1)" aria-label="Siguiente">→</button>
+        </div>
+      </div>
+      <div class="h-[2px] bg-white/10 rounded-full overflow-hidden mb-4"><div id="stageBar" class="h-full bg-[#fff] transition-all duration-500" style="width:0"></div></div>
+      <div class="rail flex gap-3 overflow-x-auto no-scrollbar pb-1" id="rail" role="tablist">
+        <% estrellas.forEach((e, n) => { %>
+          <button type="button" role="tab" aria-selected="false" data-idx="<%= n %>"
+            class="rail-item shrink-0 flex items-center gap-3 pl-2 pr-4 py-2 rounded-2xl border border-white/10 bg-white/[.04] backdrop-blur text-left">
+            <span class="w-10 h-10 rounded-xl bg-black/30 grid place-items-center text-xl" data-icon="<%= e.id %>"></span>
+            <span>
+              <span class="block text-sm font-bold leading-tight max-w-[140px] truncate"><%= e.name %></span>
+              <span class="block fx-mono text-[11px] text-white/60 tabular-nums">$<%= mxn(e.price_direct, 0) %></span>
+            </span>
+          </button>
+        <% }) %>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="flex-1 grid place-items-center text-center px-6">
+      <div>
+        <p class="stage-word !static !translate-x-0 !translate-y-0 !text-[22vw]">CERRADO</p>
+        <p class="fx-mono text-xs uppercase tracking-[.25em] text-white/60 mt-4">Volvemos pronto</p>
+      </div>
+    </div>
+  <% } %>
+</section>
+
+<!-- ===================== MENÚ RÁPIDO ===================== -->
+<div class="max-w-6xl mx-auto pb-36">
+  <% if (paidOrder && stripeStatus === 'ok') { %>
+    <div class="mx-4 mt-6 bento p-5 flex items-center gap-4 !border-emerald-500/40">
+      <span class="w-12 h-12 rounded-full bg-emerald-500/15 grid place-items-center text-2xl">✓</span>
+      <div>
+        <p class="font-bold">Pago confirmado · ya está en cocina</p>
+        <p class="fx-mono text-xs text-muted mt-0.5"><%= paidOrder.folio %> · $<%= mxn(paidOrder.total, 2) %> MXN</p>
+      </div>
+    </div>
+  <% } else if (stripeStatus === 'cancelado') { %>
+    <div class="mx-4 mt-6 bento p-4 !border-amber-500/40 text-sm text-amber-200">Pago cancelado · intenta de nuevo o pide por WhatsApp</div>
+  <% } %>
+
+  <nav class="sticky top-0 z-20 glass border-x-0 mt-6">
+    <div class="flex gap-2 overflow-x-auto no-scrollbar px-4 py-3">
+      <% Object.keys(groupedMenu).forEach((c, n) => { %>
+        <a href="#<%= catId(c) %>" class="shrink-0 px-4 py-2 rounded-full text-sm font-semibold border border-white/10 <%= n === 0 ? 'bg-[#fff] text-black' : 'text-white/80 hover:bg-white/10' %>" data-cat-link><%= c %></a>
+      <% }) %>
+    </div>
+  </nav>
+
+  <main class="px-4 pt-4 space-y-10">
+    <% Object.entries(groupedMenu).forEach(([category, items]) => { %>
+      <section id="<%= catId(category) %>" class="scroll-mt-20">
+        <div class="flex items-baseline justify-between mb-4">
+          <h2 class="text-2xl font-extrabold tracking-tight"><%= category %></h2>
+          <span class="fx-mono text-xs text-muted"><%= String(items.length).padStart(2, '0') %></span>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" data-stagger>
+          <% items.forEach(item => { %>
+            <article class="bento flex flex-col <%= !item.is_available ? 'opacity-50 grayscale' : '' %>">
+              <div class="relative aspect-[4/3] grid place-items-center overflow-hidden"
+                   style="background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--marca) 55%, transparent), transparent 70%), #10151f">
+                <span class="text-6xl drop-shadow-[0_14px_14px_rgba(0,0,0,.6)]" data-icon="<%= item.id %>"></span>
+                <% if (!item.is_available) { %>
+                  <span class="absolute top-2 left-2 fx-chip !bg-rose-500/20 !border-rose-400/40 !text-rose-200">Agotado</span>
+                <% } %>
+              </div>
+              <div class="p-3.5 flex flex-col flex-1">
+                <h3 class="font-bold text-sm leading-snug"><%= item.name %></h3>
+                <p class="text-xs text-muted mt-1 line-clamp-2 flex-1"><%= item.description %></p>
+                <div class="flex items-center justify-between mt-3">
+                  <span class="fx-mono font-bold tabular-nums">$<%= mxn(item.price_direct, 0) %></span>
+                  <% if (item.is_available) { %>
+                    <button type="button" data-add="<%= item.id %>" aria-label="Agregar <%= item.name %>"
+                      class="add-btn w-10 h-10 rounded-full grid place-items-center shadow-[0_8px_20px_-6px_var(--marca)]">
+                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                    </button>
+                  <% } else { %>
+                    <span class="fx-mono text-[10px] uppercase text-muted">No disponible</span>
+                  <% } %>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      </section>
+    <% }) %>
+  </main>
+</div>
+
+<!-- ===================== CARRITO FLOTANTE ===================== -->
+<div id="cartBar" class="hidden fixed bottom-4 inset-x-4 z-40 flex justify-center">
+  <div class="cart-pill w-full max-w-lg rounded-full p-2 pl-5 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span id="cartCount" class="w-8 h-8 rounded-full bg-[#fff] text-black fx-mono font-bold text-sm grid place-items-center">0</span>
+      <span class="fx-mono font-bold text-lg tabular-nums">$<span id="cartTotal">0</span></span>
+    </div>
+    <button type="button" onclick="openCheckoutModal()" class="add-btn fx-btn !py-3 text-sm">Pedir ahora →</button>
+  </div>
+</div>
+
+<!-- ===================== CHECKOUT ===================== -->
+<div id="checkoutModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div class="bento !rounded-b-none sm:!rounded-[28px] w-full max-w-lg p-6 max-h-[92vh] overflow-y-auto">
+    <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="text-2xl font-extrabold tracking-tight">Tu pedido</h3>
+      <button type="button" onclick="closeCheckoutModal()" class="w-9 h-9 rounded-full bg-white/5 border border-white/10" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div id="cartItemsList" class="space-y-2 mb-5"></div>
+
+    <div class="space-y-2.5 text-sm">
+      <input id="custName" type="text" placeholder="Nombre" required class="w-full rounded-2xl border px-4 py-3" />
+      <input id="custPhone" type="tel" placeholder="WhatsApp (10 dígitos)" class="w-full rounded-2xl border px-4 py-3" />
+      <div class="grid grid-cols-2 gap-2">
+        <label class="flex items-center gap-2 border border-white/10 rounded-2xl p-3 cursor-pointer has-[:checked]:border-[var(--marca)] has-[:checked]:bg-white/5">
+          <input type="radio" name="orderType" value="delivery" checked /> <span>🛵 Envío</span>
+        </label>
+        <label class="flex items-center gap-2 border border-white/10 rounded-2xl p-3 cursor-pointer has-[:checked]:border-[var(--marca)] has-[:checked]:bg-white/5">
+          <input type="radio" name="orderType" value="pickup" /> <span>🥡 Recoger</span>
+        </label>
+      </div>
+      <input id="custAddress" type="text" placeholder="Calle, número, colonia" class="w-full rounded-2xl border px-4 py-3" />
+      <input id="custNotes" type="text" placeholder="Notas: sin cebolla, salsa aparte…" class="w-full rounded-2xl border px-4 py-3" />
+    </div>
+
+    <div id="checkoutError" class="hidden mt-3 p-3 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"></div>
+
+    <div class="mt-5 grid gap-2.5">
+      <button type="button" onclick="submitOrder('whatsapp')" class="fx-btn w-full !rounded-2xl text-white" style="background:#25D366">
+        Pedir por WhatsApp
+      </button>
+      <button type="button" onclick="submitOrder('stripe')" class="fx-btn fx-btn-ghost w-full !rounded-2xl">
+        Pagar en línea · <span class="fx-mono">$<span id="modalTotalStripe">0</span> MXN</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const mxn = (v, d = 2) => Number(v).toLocaleString('es-MX', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const SLUG = '<%= business.slug %>';
+  const MENU = JSON.parse(document.getElementById('menuData').textContent);
+  const STARS = JSON.parse(document.getElementById('starData').textContent).map((id) => MENU.find((m) => m.id === id));
+  const porId = Object.fromEntries(MENU.map((m) => [m.id, m]));
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cart = [];
+
+  // Íconos de platillo
+  document.querySelectorAll('[data-icon]').forEach((el) => {
+    const m = porId[el.dataset.icon];
+    if (m) el.textContent = fxFood.arte(m.name, m.category).icono;
+  });
+
+  // ---------- Escenario ----------
+  let actual = 0;
+  function pintarEscenario(dir = 1, conSalida = false) {
+    if (!STARS.length) return;
+    const m = STARS[actual];
+    const a = fxFood.arte(m.name, m.category);
+    const fm = window.fxMotion;
+    const set = () => {
+      document.getElementById('stageWord').textContent = a.palabra;
+      document.getElementById('dishIcon').textContent = a.icono;
+      ['fl1', 'fl2', 'fl3'].forEach((id, i) => (document.getElementById(id).textContent = a.flotantes[i]));
+      document.getElementById('stageCat').textContent = m.category;
+      document.getElementById('stageName').textContent = m.name;
+      document.getElementById('stagePrice').textContent = '$' + mxn(m.price, 0);
+      const ings = fxFood.ingredientes(m);
+      document.getElementById('stageIngs').innerHTML = ings.map((i) => `<span class="ing-chip">${esc(i)}</span>`).join('');
+    };
+    document.getElementById('stageIdx').textContent = String(actual + 1).padStart(2, '0');
+    document.getElementById('stageBar').style.width = ((actual + 1) / STARS.length) * 100 + '%';
+    document.querySelectorAll('#rail [data-idx]').forEach((b) => {
+      const on = Number(b.dataset.idx) === actual;
+      b.setAttribute('aria-selected', on);
+      if (on) b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    });
+    const entrar = () => {
+      if (!(fm && fm.lib)) return;
+      fm.animate('#dish', { opacity: [0, 1], x: [60 * dir, 0], rotate: [25 * dir, 0], scale: [0.85, 1] }, { type: 'spring', stiffness: 160, damping: 18 });
+      fm.animate('#stageWord', { opacity: [0, 1], x: [80 * dir, 0] }, { duration: 0.6, ease: [0.2, 0.8, 0.2, 1] });
+      fm.animate('#stageInfo', { opacity: [0, 1], x: [30 * dir, 0] }, { duration: 0.45, delay: 0.08 });
+      fm.animate('#stageIngs > *', { opacity: [0, 1], y: [10, 0] }, { delay: fm.lib.stagger(0.05, { startDelay: 0.15 }) });
+    };
+    if (!conSalida || !(fm && fm.lib)) { set(); entrar(); return; }
+    let hecho = false;
+    const cambiar = () => { if (hecho) return; hecho = true; set(); entrar(); };
+    const salida = fm.animate(document.querySelectorAll('#dish, #stageInfo, #stageWord'), { opacity: 0, x: -40 * dir }, { duration: 0.18 });
+    if (salida && salida.then) salida.then(cambiar); else cambiar();
+    setTimeout(cambiar, 400);
+  }
+  function mover(d) {
+    if (!STARS.length) return;
+    actual = (actual + d + STARS.length) % STARS.length;
+    pintarEscenario(d, true);
+  }
+  if (STARS.length) {
+    pintarEscenario();
+    window.addEventListener('fx-motion-ready', () => pintarEscenario());
+    document.getElementById('rail').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-idx]');
+      if (!b) return;
+      const n = Number(b.dataset.idx);
+      const d = n >= actual ? 1 : -1;
+      actual = n;
+      pintarEscenario(d, true);
+    });
+    document.getElementById('stageAdd').addEventListener('click', (e) => {
+      const m = STARS[actual];
+      addToCart(m.id, m.name, m.price);
+    });
+    // Gesto de deslizar
+    const zona = document.getElementById('stageSwipe');
+    let x0 = null;
+    zona.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) x0 = e.clientX; });
+    zona.addEventListener('pointerup', (e) => {
+      if (x0 === null) return;
+      const dx = e.clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 45) mover(dx < 0 ? 1 : -1);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') mover(1);
+      if (e.key === 'ArrowLeft') mover(-1);
+    });
+  }
+
+  // ---------- Menú ----------
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-add]');
+    if (!b) return;
+    const m = porId[b.dataset.add];
+    if (m) addToCart(m.id, m.name, m.price);
+  });
+  document.querySelectorAll('[data-cat-link]').forEach((a) =>
+    a.addEventListener('click', () => {
+      document.querySelectorAll('[data-cat-link]').forEach((x) => (x.className = x.className.replace('bg-[#fff] text-black', 'text-white/80 hover:bg-white/10')));
+      a.className = a.className.replace('text-white/80 hover:bg-white/10', 'bg-[#fff] text-black');
+    })
+  );
+
+  // ---------- Carrito ----------
+  function addToCart(id, name, price) {
+    const existing = cart.find((i) => i.id === id);
+    if (existing) existing.quantity += 1;
+    else cart.push({ id, name, price, quantity: 1 });
+    renderCart();
+    const pill = document.getElementById('cartCount');
+    pill.classList.remove('bump'); void pill.offsetWidth; pill.classList.add('bump');
+  }
+
+  function changeQty(id, delta) {
+    const idx = cart.findIndex((i) => i.id === id);
+    if (idx === -1) return;
+    cart[idx].quantity += delta;
+    if (cart[idx].quantity <= 0) cart.splice(idx, 1);
+    renderCart();
+  }
+
+  function renderCart() {
+    const count = cart.reduce((a, b) => a + b.quantity, 0);
+    const total = cart.reduce((a, b) => a + b.price * b.quantity, 0);
+    document.getElementById('cartCount').textContent = count;
+    document.getElementById('cartTotal').textContent = mxn(total, 0);
+    document.getElementById('modalTotalStripe').textContent = mxn(total, 0);
+    const bar = document.getElementById('cartBar');
+    const estaba = bar.classList.contains('hidden');
+    bar.classList.toggle('hidden', count === 0);
+    if (estaba && count > 0 && window.fxMotion) window.fxMotion.animate(bar, { y: [80, 0], opacity: [0, 1] }, { type: 'spring', stiffness: 260, damping: 22 });
+
+    document.getElementById('cartItemsList').innerHTML = cart
+      .map((i) => `
+      <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[.03] border border-white/5">
+        <span class="w-11 h-11 rounded-xl bg-black/30 grid place-items-center text-xl">${fxFood.arte(i.name, porId[i.id] && porId[i.id].category).icono}</span>
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-sm truncate">${esc(i.name)}</div>
+          <div class="fx-mono text-xs text-muted">$${mxn(i.price, 0)} c/u</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="changeQty(${i.id}, -1)" class="w-8 h-8 rounded-full bg-white/5 border border-white/10 font-bold">−</button>
+          <span class="fx-mono font-bold w-6 text-center">${i.quantity}</span>
+          <button onclick="changeQty(${i.id}, 1)" class="w-8 h-8 rounded-full add-btn font-bold">+</button>
+        </div>
+      </div>`)
+      .join('');
+  }
+
+  function openCheckoutModal() {
+    const m = document.getElementById('checkoutModal');
+    m.classList.remove('hidden');
+    if (window.fxMotion) window.fxMotion.animate(m.firstElementChild, { y: [60, 0], opacity: [0, 1] }, { type: 'spring', stiffness: 220, damping: 24 });
+  }
+  function closeCheckoutModal() {
+    document.getElementById('checkoutModal').classList.add('hidden');
+  }
+
+  async function submitOrder(paymentMethod) {
+    const errBox = document.getElementById('checkoutError');
+    errBox.classList.add('hidden');
+
+    const customerName = document.getElementById('custName').value.trim();
+    if (!customerName) {
+      errBox.textContent = 'Escribe tu nombre.';
+      errBox.classList.remove('hidden');
+      return;
+    }
+
+    const orderType = document.querySelector('input[name="orderType"]:checked').value;
+    if (orderType === 'delivery' && !document.getElementById('custAddress').value.trim()) {
+      errBox.textContent = 'Escribe tu dirección para el envío.';
+      errBox.classList.remove('hidden');
+      document.getElementById('custAddress').focus();
+      return;
+    }
+    const payload = {
+      customerName,
+      customerPhone: document.getElementById('custPhone').value.trim(),
+      customerAddress: document.getElementById('custAddress').value.trim(),
+      notes: document.getElementById('custNotes').value.trim(),
+      orderType,
+      paymentMethod,
+      cart: cart.map((c) => ({ id: c.id, quantity: c.quantity })),
+    };
+
+    const res = await fetch(`/api/tienda/${SLUG}/order`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      errBox.textContent = data.error || 'Error al crear pedido.';
+      errBox.classList.remove('hidden');
+      return;
+    }
+
+    if (paymentMethod === 'stripe' && data.checkoutUrl) {
+      window.location.href = data.checkoutUrl;
+    } else if (data.whatsappUrl) {
+      window.open(data.whatsappUrl, '_blank');
+      alert(`¡Pedido ${data.order.folio} enviado a cocina y WhatsApp!`);
+      cart.length = 0;
+      renderCart();
+      closeCheckoutModal();
+    }
+  }
+</script>
+</body>
+</html>
