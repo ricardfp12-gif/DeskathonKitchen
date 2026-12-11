@@ -37,6 +37,9 @@ Abrir una dark kitchen en México implica calcular costos de cada platillo, pone
 **Regla de oro:** ningún modelo de lenguaje calcula dinero. Toda la matemática es determinista (`src/tools/finanzasTool.js`). Si no hay `GEMINI_API_KEY` o falla la red, un motor local mantiene el 100 % del flujo.
 
 ## Integración con Deska (Community Panel)
+**Panel instalable:** la carpeta [`deska-panel/`](deska-panel/) es un Community Panel de Deska (`panel.json` + SDK): calculadora de costeo y meta diaria con 4 acciones que otros agentes pueden llamar (`costear_platillo`, `agregar_platillo`, `leer_menu`, `punto_equilibrio`). Usa la misma fórmula de `finanzasTool.js`. Instalación en [`deska-panel/README.md`](deska-panel/README.md).
+
+**Además, en la app web:**
 - **Panel:** `/deska`, embebible en iframe. Muestra tus cocinas con ventas de hoy contra la meta, pedidos en cocina y alertas, y permite crear una cocina nueva.
 - **Manifiesto:** `/deska/manifest.json`.
 - **Acciones para otros agentes** (JSON, CORS abierto):
@@ -54,7 +57,7 @@ curl -X POST $URL/api/acciones/agotado -H "Content-Type: application/json" \
   -d '{"slug":"brazas-del-barrio","item":"malteada","disponible":false}'
 ```
 
-> Estado: `/deska` es un panel web con acciones REST. Todavía no es un paquete `panel.json` instalable desde el Marketplace de Deska.
+> `/deska` y `/api/acciones/*` son la versión web conectada a la base de datos (ventas y pedidos en vivo). El paquete instalable es `deska-panel/`.
 
 ## Instalación local
 Requisitos: **Node.js 22.5 o superior** (se usa `node:sqlite`). PostgreSQL es opcional.

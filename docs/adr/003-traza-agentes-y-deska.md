@@ -14,5 +14,5 @@ El jurado evalúa sin presentación en vivo: con la demo pública y un video de 
 5. `app.set('trust proxy', true)` para que el QR y las URLs públicas usen `https` detrás del proxy del hosting. `PUBLIC_URL` tiene prioridad si existe.
 
 ## Consecuencias
-- El formato exacto de manifiesto que pide Deska no estaba documentado en el repo. Si Deska exige otro esquema, solo hay que adaptar `/deska/manifest.json`, porque las acciones ya existen.
+- Según la documentación oficial (deska.dev/docs), un Community Panel es una carpeta con `panel.json` que Deska sirve en un sandbox, no una URL. Por eso se agregó `deska-panel/`. Los paneles con acciones de agente no pueden declarar `network`, así que ese paquete es autosuficiente: replica la fórmula de `finanzasTool.js` y guarda el menú en `deska.storage`. `/deska` queda como versión web con datos en vivo.
 - Los endpoints de acciones no tienen autenticación (demo de concurso). Antes de producción hay que agregar una API key.

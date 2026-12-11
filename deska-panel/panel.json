@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "id": "fogonai-costeo",
+  "name": "FogónAI · Costeo de cocina",
+  "version": "1.0.0",
+  "description": "Costea platillos (insumos, 8% merma, empaque, delivery +28%) y calcula la meta diaria de tu dark kitchen en MXN.",
+  "author": "Ricardo Fajardo Perez",
+  "icon": "icon.svg",
+  "color": "#FF5500",
+  "category": "productivity",
+  "permissions": ["agent"],
+  "sdk": 8,
+  "contributes": {
+    "panel": { "entry": "index.html", "scope": "workspace", "size": { "width": 420, "height": 640 } }
+  },
+  "agent": {
+    "summary": "Costeo determinista de platillos y punto de equilibrio para dark kitchens en México (MXN).",
+    "actions": [
+      {
+        "name": "costear_platillo",
+        "description": "Calcula costo total (insumos + 8% merma + empaque), precio sugerido al 65% de margen, precio para apps de delivery (+28%), utilidad y margen en MXN. No guarda nada.",
+        "kind": "read",
+        "input": {
+          "type": "object",
+          "properties": {
+            "nombre": { "type": "string", "maxLength": 80 },
+            "insumos": {
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "nombre": { "type": "string", "maxLength": 80 },
+                  "costo": { "type": "number", "minimum": 0, "maximum": 100000 }
+                }
+              }
+            },
+            "empaque": { "type": "number", "minimum": 0, "maximum": 10000 },
+            "precio": { "type": "number", "minimum": 0, "maximum": 100000 }
+          }
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "nombre": { "type": "string", "maxLength": 80 },
+            "costoInsumos": { "type": "number" },
+            "merma": { "type": "number" },
+            "empaque": { "type": "number" },
+            "costoTotal": { "type": "number" },
+            "precioSugerido": { "type": "number" },
+            "precio": { "type": "number" },
+            "precioDelivery": { "type": "number" },
+            "utilidad": { "type": "number" },
+            "margenPct": { "type": "number" },
+            "salud": { "type": "string", "maxLength": 10 }
+          }
+        }
+      },
+      {
+        "name": "agregar_platillo",
+        "description": "Costea un platillo y lo guarda en el menú del panel (si ya existe uno con el mismo nombre, lo reemplaza).",
+        "kind": "write",
+        "input": {
+          "type": "object",
+          "properties": {
+            "nombre": { "type": "string", "maxLength": 80 },
+            "insumos": {
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "nombre": { "type": "string", "maxLength": 80 },
+                  "costo": { "type": "number", "minimum": 0, "maximum": 100000 }
+                }
+              }
+            },
+            "empaque": { "type": "number", "minimum": 0, "maximum": 10000 },
+            "precio": { "type": "number", "minimum": 0, "maximum": 100000 }
+          }
+        }
+      },
+      {
+        "name": "leer_menu",
+        "description": "Devuelve el menú guardado en el panel con costo, precio, precio delivery y margen de cada platillo, y los gastos fijos mensuales.",
+        "kind": "read",
+        "input": { "type": "object" },
+        "output": {
+          "type": "object",
+          "properties": {
+            "gastosFijosMensuales": { "type": "number" },
+            "platillos": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "nombre": { "type": "string", "maxLength": 80 },
+                  "costoTotal": { "type": "number" },
+                  "precio": { "type": "number" },
+                  "precioDelivery": { "type": "number" },
+                  "margenPct": { "type": "number" }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "punto_equilibrio",
+        "description": "Calcula cuánto vender al mes y al día (26 días) y cuántos pedidos diarios cubren los gastos fijos, usando el margen y ticket promedio del menú guardado.",
+        "kind": "read",
+        "input": {
+          "type": "object",
+          "properties": {
+            "gastosFijosMensuales": { "type": "number", "minimum": 0, "maximum": 100000000 }
+          }
+        },
+        "output": {
+          "type": "object",
+          "properties": {
+            "gastosFijosMensuales": { "type": "number" },
+            "margenPromedioPct": { "type": "number" },
+            "ticketPromedio": { "type": "number" },
+            "ventaMensual": { "type": "number" },
+            "ventaDiaria": { "type": "number" },
+            "pedidosDiarios": { "type": "number" }
+          }
+        }
+      }
+    ]
+  }
+}

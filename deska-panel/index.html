@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FogónAI · Costeo</title>
+  <link rel="stylesheet" href="app.css" />
+  <script src="/__deska/sdk.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <span class="logo">F</span>
+    <div>
+      <strong>FogónAI · Costeo</strong>
+      <small>8% merma · empaque · delivery +28% · MXN</small>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>Meta del día</h2>
+    <form id="formGastos" class="fila">
+      <label for="gastos">Gastos fijos al mes</label>
+      <input id="gastos" type="number" min="0" step="500" inputmode="numeric" />
+    </form>
+    <div class="kpis">
+      <div><span id="ventaDiaria" class="num">$0</span><small>vender al día</small></div>
+      <div><span id="pedidosDiarios" class="num">0</span><small>pedidos al día</small></div>
+      <div><span id="margen" class="num">0%</span><small>margen promedio</small></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Agregar platillo</h2>
+    <form id="formPlatillo">
+      <input id="nombre" required maxlength="80" placeholder="Nombre (ej. Orden de 4 tacos de birria)" />
+      <div id="insumos"></div>
+      <button type="button" id="masInsumo" class="ghost">+ Insumo</button>
+      <div class="fila2">
+        <label>Empaque $<input id="empaque" type="number" min="0" step="0.5" value="8" /></label>
+        <label>Precio $<input id="precio" type="number" min="0" step="5" placeholder="sugerido" /></label>
+      </div>
+      <p id="vistaPrevia" class="preview"></p>
+      <button type="submit">Guardar en mi menú</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Mi menú <span id="cuenta" class="badge">0</span></h2>
+    <ul id="menu"></ul>
+    <p id="vacio" class="muted">Aún no hay platillos. Agrega el primero arriba o pídeselo a un agente.</p>
+  </section>
+</body>
+</html>

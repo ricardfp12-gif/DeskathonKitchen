@@ -34,4 +34,5 @@ Antes de modificar código o arquitectura, consulta:
 - `src/routes/`: Rutas de los 5 módulos (`onboarding`, `store`, `pos`, `kds`, `admin`), el panel diario `panel.routes.js`, el asistente `wizard.routes.js` (`/montar/...`) y la integración Deska `deska.routes.js` (`/deska`, `/api/acciones/*`).
 - `src/views/montar-*.ejs` + `partials/wizard-open.ejs` / `wizard-close.ejs`: pantallas del asistente con riel de pasos y vista previa móvil en vivo.
 - `src/views/`: Plantillas EJS limpias y responsivas.
+- `deska-panel/`: Community Panel de Deska (panel.json, SDK `window.deska`, 4 acciones de agente). Su fórmula debe coincidir con `finanzasTool.js`.
 - `public/js/thermalPrinter.js`: Conector Web Serial API (ESC/POS 58mm/80mm) + fallback de impresión térmica 80mm.
