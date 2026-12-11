@@ -6,7 +6,7 @@
   <title><%= title %></title>
   <link rel="stylesheet" href="/css/fogon.css" />
   <style>
-    body { margin: 0; padding: 14px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #0B0F17; color: #F5F1EA; font-size: 14px; }
+    body { margin: 0 auto; max-width: 560px; padding: 14px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #0B0F17; color: #F5F1EA; font-size: 14px; }
     h1 { font-size: 16px; margin: 0 0 10px; display: flex; gap: 8px; align-items: center; }
     .card { background: #141A24; border: 1px solid #263041; border-radius: 12px; padding: 12px; margin-bottom: 10px; }
     .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -69,7 +69,9 @@
       (rep.alertas || rep.alerts || []).slice(0, 2).forEach((a) => {
         const p = document.createElement('div');
         p.className = 'alerta';
-        p.textContent = '⚠ ' + (a.mensaje || a.message || a.titulo || a.title || a);
+        const ok = a.level === 'success';
+        if (ok) p.style.color = '#6EE7B7';
+        p.textContent = (ok ? '✓ ' : '⚠ ') + (a.mensaje || a.message || a.titulo || a.title || a);
         box.appendChild(p);
       });
     } catch (_) { /* sin red: se reintenta en el siguiente ciclo */ }

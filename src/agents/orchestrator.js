@@ -397,7 +397,7 @@ async function ejecutarPipelineNegocio(input, emit) {
   const fixedNum = Math.max(0, Number(fixedCostsMonthly || 25000));
   const tool = async (agent, toolName, detail, extra = {}) => {
     emit('tool', { agent, tool: toolName, detail, ...extra });
-    await pausa(140); // ritmo legible en pantalla; el trabajo ya ocurrió
+    await pausa(Number(process.env.AGENT_TRACE_MS) || 140); // ritmo legible en pantalla; el trabajo ya ocurrió
   };
   const mx = (n) => `$${Number(n).toLocaleString('es-MX', { maximumFractionDigits: 2 })}`;
 

@@ -68,7 +68,8 @@ router.get('/deska/manifest.json', (req, res) => {
 
 router.get('/deska', async (req, res, next) => {
   try {
-    const r = await pool.query('SELECT slug, name, city FROM businesses WHERE wizard_step >= 5 ORDER BY created_at DESC LIMIT 12');
+    const r = await pool.query(`SELECT slug, name, city FROM businesses WHERE wizard_step >= 5
+       ORDER BY (SELECT COUNT(*) FROM orders o WHERE o.business_id = businesses.id) DESC, created_at DESC LIMIT 12`);
     res.render('deska', { title: 'FogónAI · Panel Deska', businesses: r.rows });
   } catch (err) { next(err); }
 });
