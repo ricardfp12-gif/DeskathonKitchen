@@ -4,7 +4,7 @@
 
 > **No es un chatbot.** No hay caja de chat: los agentes deciden, ejecutan herramientas, escriben en la base de datos y generan archivos. Tú ves cada acción en vivo.
 
-🔗 **Demo pública:** `<URL_DE_LA_DEMO>` · 🎬 **Video (2 min):** `<URL_DEL_VIDEO>`
+🎬 **Video (2 min):** https://youtu.be/JMdqnhchYtY · 💻 **Pruébalo local en 1 minuto:** ver [Instalación local](#instalación-local)
 
 ---
 
@@ -54,7 +54,7 @@ curl -X POST $URL/api/acciones/agotado -H "Content-Type: application/json" \
   -d '{"slug":"brazas-del-barrio","item":"malteada","disponible":false}'
 ```
 
-Para instalarlo en Deska, registra la URL del panel (`<URL_DE_LA_DEMO>/deska`) como Community Panel y comparte el manifiesto para que otros agentes descubran las acciones.
+> Estado: `/deska` es un panel web con acciones REST. Todavía no es un paquete `panel.json` instalable desde el Marketplace de Deska.
 
 ## Instalación local
 Requisitos: **Node.js 22.5 o superior** (se usa `node:sqlite`). PostgreSQL es opcional.
