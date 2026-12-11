@@ -201,10 +201,89 @@
     return { mode: ancho === 58 ? 'print_58mm' : 'print_80mm' };
   }
 
+  // ───── Comanda de cocina automática (KDS) ─────
+
+  // Reabre una impresora que el usuario ya autorizó antes (no requiere clic).
+  async function reconectarAutorizada() {
+    if (serialPort && serialPort.writable) return true;
+    if (!('serial' in navigator)) return false;
+    const puertos = await navigator.serial.getPorts();
+    if (!puertos.length) return false;
+    serialPort = puertos[0];
+    if (!serialPort.writable) await serialPort.open({ baudRate: 9600 });
+    return true;
+  }
+
+  const CANAL = { pos: 'CAJA', store: 'TIENDA EN LINEA', whatsapp: 'WHATSAPP' };
+
+  function bytesComanda(business, order, items) {
+    const linea = '-'.repeat(32) + '\n';
+    const hora = new Date(order.created_at || Date.now()).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    return new TextEncoder().encode([
+      '\x1B\x40', '\x1B\x61\x01',
+      'COMANDA DE COCINA\n',
+      '\x1D\x21\x11', sinAcentos(order.folio) + '\n', '\x1D\x21\x00', // doble tamaño
+      sinAcentos(CANAL[order.channel] || order.channel || '') + ' - ' + hora + '\n',
+      (order.order_type === 'delivery' ? 'A DOMICILIO' : 'PARA RECOGER') + '\n',
+      '\x1B\x61\x00', linea,
+      '\x1D\x21\x01', // doble alto
+      ...items.map((it) => sinAcentos(`${it.quantity}x ${it.item_name}`).slice(0, 32) + '\n'),
+      '\x1D\x21\x00', linea,
+      order.notes ? '\x1B\x45\x01NOTA: ' + sinAcentos(order.notes) + '\x1B\x45\x00\n' + linea : '',
+      'Cliente: ' + sinAcentos(order.customer_name || '-').slice(0, 22) + '\n',
+      '\x1B\x61\x01', sinAcentos(business.name || '') + '\n\n\n\n',
+      '\x1D\x56\x41\x10',
+    ].join(''));
+  }
+
+  // Sin impresora USB: imprime desde un iframe oculto (no lo bloquea el navegador
+  // como a las ventanas emergentes). Con Chrome --kiosk-printing sale sin diálogo.
+  function iframeComanda(business, order, items) {
+    let fr = document.getElementById('fogonComandaFrame');
+    if (!fr) {
+      fr = document.createElement('iframe');
+      fr.id = 'fogonComandaFrame';
+      fr.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+      document.body.appendChild(fr);
+    }
+    const filas = items.map((it) => `<div class="it">${it.quantity}× ${escHtml(it.item_name)}</div>`).join('');
+    const doc = fr.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Comanda ${escHtml(order.folio)}</title>
+      <style>@page{size:80mm auto;margin:3mm}body{font-family:'Courier New',monospace;width:72mm;margin:0 auto;color:#000;font-size:12px}
+      .c{text-align:center}.f{font-size:26px;font-weight:bold;text-align:center}.s{border-top:1px dashed #000;margin:6px 0}
+      .it{font-size:16px;font-weight:bold;margin:3px 0}</style></head><body>
+      <div class="c">COMANDA DE COCINA</div><div class="f">${escHtml(order.folio)}</div>
+      <div class="c">${escHtml(CANAL[order.channel] || order.channel || '')} · ${order.order_type === 'delivery' ? 'A domicilio' : 'Para recoger'}</div>
+      <div class="s"></div>${filas}<div class="s"></div>
+      ${order.notes ? `<div><b>NOTA:</b> ${escHtml(order.notes)}</div><div class="s"></div>` : ''}
+      <div>Cliente: ${escHtml(order.customer_name || '-')}</div></body></html>`);
+    doc.close();
+    setTimeout(() => fr.contentWindow.print(), 150);
+  }
+
+  async function imprimirComanda(business, order, items) {
+    if (serialPort && serialPort.writable) {
+      const writer = serialPort.writable.getWriter();
+      try {
+        await writer.write(bytesComanda(business, order, items));
+        return { mode: 'escpos_serial' };
+      } catch (err) {
+        console.warn('[ThermalPrinter] Falló la comanda por USB, se usa impresión del navegador:', err);
+      } finally {
+        writer.releaseLock();
+      }
+    }
+    iframeComanda(business, order, items);
+    return { mode: 'print_80mm' };
+  }
+
   global.FogonPrinter = {
     conectarImpresoraSerial,
+    reconectarAutorizada,
     imprimirTicket,
     imprimirPrueba,
+    imprimirComanda,
     estadoImpresora,
   };
 })(window);

@@ -9,6 +9,7 @@
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <span class="fx-chip text-muted">🟢 &lt;5 · 🟠 5–9 · 🔴 10+ min</span>
+      <button type="button" id="autoPrintBtn" onclick="toggleAutoPrint()" class="fx-btn fx-btn-ghost !py-2 text-xs" title="Imprime una comanda en cuanto llega cada pedido nuevo">🖨 Auto-imprimir: NO</button>
       <button type="button" id="soundToggleBtn" onclick="toggleSound()" class="fx-btn fx-btn-ghost !py-2 text-xs">🔊 Sonido</button>
       <button type="button" onclick="window.KdsAudio.sonarNuevaComanda()" class="fx-btn fx-btn-ghost !py-2 text-xs" aria-label="Probar alerta">🔔</button>
     </div>
@@ -32,8 +33,66 @@
 </main>
 
 <script src="/sounds/kdsAudio.js"></script>
+<script src="/js/thermalPrinter.js"></script>
 <script>
   const SLUG = '<%= business.slug %>';
+  const BUSINESS = <%- JSON.stringify({ name: business.name, city: business.city, whatsapp: business.whatsapp }).replace(/</g, '\\u003c') %>;
+
+  // ── Impresión automática de comandas ──
+  const PREF_KEY = `fogon:autoprint:${SLUG}`;
+  const PRINTED_KEY = `fogon:printed:${SLUG}`;
+  let autoPrint = localStorage.getItem(PREF_KEY) === '1';
+  const printed = new Set(JSON.parse(localStorage.getItem(PRINTED_KEY) || '[]'));
+  let printBaselineDone = false;
+
+  function guardarImpresos() {
+    localStorage.setItem(PRINTED_KEY, JSON.stringify([...printed].slice(-300)));
+  }
+
+  function pintarBotonImpresion() {
+    const btn = document.getElementById('autoPrintBtn');
+    const usb = window.FogonPrinter.estadoImpresora().conectada;
+    btn.textContent = autoPrint ? `🖨 Auto-imprimir: SÍ · ${usb ? 'USB' : 'navegador'}` : '🖨 Auto-imprimir: NO';
+    btn.classList.toggle('!border-emerald-500', autoPrint);
+    btn.classList.toggle('!text-emerald-300', autoPrint);
+  }
+
+  async function toggleAutoPrint() {
+    autoPrint = !autoPrint;
+    localStorage.setItem(PREF_KEY, autoPrint ? '1' : '0');
+    if (autoPrint) {
+      // Al activar, solo se imprimen los pedidos que lleguen desde ahora.
+      knownOrderIds.forEach((id) => printed.add(id));
+      guardarImpresos();
+      const st = window.FogonPrinter.estadoImpresora();
+      if (st.soportaSerial && !st.conectada) {
+        try {
+          if (!(await window.FogonPrinter.reconectarAutorizada())) await window.FogonPrinter.conectarImpresoraSerial();
+        } catch (_) { /* sin impresora USB: se usa la impresión del navegador */ }
+      }
+    }
+    pintarBotonImpresion();
+  }
+
+  async function imprimirNuevas(orders) {
+    if (!printBaselineDone) {
+      // Primera carga: lo que ya estaba en pantalla no se reimprime.
+      orders.forEach((o) => printed.add(o.id));
+      printBaselineDone = true;
+      guardarImpresos();
+      return;
+    }
+    if (!autoPrint) { orders.forEach((o) => printed.add(o.id)); guardarImpresos(); return; }
+    for (const o of orders) {
+      if (printed.has(o.id) || o.status !== 'pending') continue;
+      printed.add(o.id);
+      guardarImpresos();
+      try { await window.FogonPrinter.imprimirComanda(BUSINESS, o, o.items || []); } catch (err) { console.warn('[KDS] comanda', err); }
+    }
+  }
+
+  if (autoPrint) window.FogonPrinter.reconectarAutorizada().catch(() => {}).finally(pintarBotonImpresion);
+  else pintarBotonImpresion();
   const DELAY_LIMIT_MIN = 10;
   let soundEnabled = true;
   let knownOrderIds = new Set();
@@ -142,6 +201,7 @@
       }
 
       if (hasNew && soundEnabled) window.KdsAudio.sonarNuevaComanda();
+      imprimirNuevas(data.orders);
 
       document.getElementById('countPending').textContent = pending.length;
       document.getElementById('countPreparing').textContent = preparing.length;

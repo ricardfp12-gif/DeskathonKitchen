@@ -55,6 +55,7 @@ Cada paso se guarda en la base de datos (`businesses.wizard_step`), así que se 
    - Tablero en tiempo real (polling ligero cada 4 segundos) con columnas: **Pendientes**, **En Preparación** y **Listos**.
    - Cronómetro vivo por comanda. Si una orden supera el umbral de atraso (10 minutos), se activa **alerta visual roja parpadeante** y **alerta sonora generada con Web Audio API** (sin archivos mp3 externos).
    - Botón directo para avisar al cliente por WhatsApp cuando su pedido está listo.
+   - **Impresión automática de comandas** (botón "Auto-imprimir"): cada pedido nuevo (Tienda, WhatsApp o Caja) imprime al instante una comanda de cocina sin precios (folio grande, canal, platillos, notas). ESC/POS por USB (Web Serial; la impresora autorizada se reconecta sola al recargar) o, sin USB, impresión del navegador por iframe (silenciosa con Chrome `--kiosk-printing`). No reimprime lo que ya estaba en pantalla.
 5. **Administración (`/admin/:slug`)**:
    - **Switch rápido de Agotados**: apaga/prende platillos en 1 clic (reflejado al instante en Tienda y POS).
    - **Registro de Gastos Fijos** (renta, luz, gas, nómina) y **Compras de Insumos** del día/mes.
