@@ -60,7 +60,7 @@ Para instalarlo en Deska, registra la URL del panel (`<URL_DE_LA_DEMO>/deska`) c
 Requisitos: **Node.js 22.5 o superior** (se usa `node:sqlite`). PostgreSQL es opcional.
 
 ```bash
-git clone <URL_DEL_REPO> && cd DeskathonKitchen
+git clone https://github.com/ricardfp12-gif/DeskathonKitechen.git && cd DeskathonKitechen
 npm install
 cp .env.example .env    # todas las claves son opcionales
 npm start               # http://localhost:3000
