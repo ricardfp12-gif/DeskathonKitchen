@@ -1,13 +1,14 @@
+/* Colores del tema de Deska (con respaldo fuera de Deska) */
 :root {
-  --bg: #0b0f17; --card: #141a24; --line: #263041; --text: #f5f1ea; --muted: #9aa3b2;
+  --bg: var(--deska-bg, #0b0f17); --card: var(--deska-bg-secondary, #141a24); --line: var(--deska-border, #263041);
+  --text: var(--deska-text, #f5f1ea); --muted: var(--deska-text-secondary, #9aa3b2);
   --fire: #ff5500; --ok: #34d399; --warn: #fbbf24; --bad: #f87171;
-  color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
-  :root { --bg: #f7f4ef; --card: #ffffff; --line: #e5e0d8; --text: #1c1917; --muted: #6b6460; color-scheme: light; }
+  :root { --bg: var(--deska-bg, #f7f4ef); --card: var(--deska-bg-secondary, #ffffff); --line: var(--deska-border, #e5e0d8); --text: var(--deska-text, #1c1917); --muted: var(--deska-text-secondary, #6b6460); }
 }
 * { box-sizing: border-box; }
-body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); font: 14px/1.4 var(--deska-font-ui, system-ui), -apple-system, 'Segoe UI', sans-serif; }
 header { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
 header small { display: block; color: var(--muted); font-size: 11px; }
 .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--fire); color: #fff; font-weight: 800; display: grid; place-items: center; }
