@@ -4,7 +4,7 @@
 
 > **No es un chatbot.** No hay caja de chat: los agentes deciden, ejecutan herramientas, escriben en la base de datos y generan archivos. Tú ves cada acción en vivo.
 
-🎬 **Video (2 min):** https://youtu.be/JMdqnhchYtY · 💻 **Pruébalo local en 1 minuto:** ver [Instalación local](#instalación-local)
+🌐 **Demo en vivo:** https://fogonai.onrender.com (plan gratis: la primera carga puede tardar ~50 s) · 🎬 **Video (2 min):** https://youtu.be/JMdqnhchYtY · 💻 **Pruébalo local en 1 minuto:** ver [Instalación local](#instalación-local)
 
 ---
 
@@ -76,6 +76,7 @@ npm start               # http://localhost:3000
 | `STRIPE_SECRET_KEY` | Cobro real con tarjeta (Test Mode) | Pago simulado y avisado en pantalla |
 | `PUBLIC_URL` | URL del QR y los enlaces | Usa el host de la petición |
 | `DEMO_SEED` | Negocio demo + pedidos del día | `true` |
+| `DEMO_WHATSAPP` | WhatsApp (10 dígitos) del negocio demo | Número de ejemplo |
 
 **Despliegue** (Render, Railway o Fly): comando de inicio `npm start` y Node ≥ 22.5. Sin base de datos externa funciona con SQLite. Usa un disco persistente si quieres conservar los datos entre despliegues.
 

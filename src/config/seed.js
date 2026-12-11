@@ -22,7 +22,7 @@ async function seedDemoBusiness() {
       'Fuego real, carne jugosa y sabor de barrio.',
       'Dark kitchen especializada en hamburguesas smash al carbón, papas sazonadas y bebidas frías listas para entrega rápida.',
       'Guadalajara, Jal.',
-      '3312345678',
+      process.env.DEMO_WHATSAPP || '3312345678',
       28000,
       14,
     ]
